@@ -303,6 +303,9 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
     }
   };
 
+  const getAltAlignClass = (idx: number, rowLen: number) =>
+    idx <= 1 ? 'left-0' : idx >= rowLen - 2 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+
   const activeRows: KeyDef[][] =
     symbolPage === 'sym1'
       ? isBangla
@@ -552,19 +555,22 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
                 <div key={keyId} className="relative">
                   {altPicker?.keyId === keyId && (
                     <div
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => e.stopPropagation()}
-                      className={`absolute -top-12 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
+                      className={`absolute -top-12 ${getAltAlignClass(idx, activeRows[0].length)} z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
                     >
                       {altPicker.items.map((alt) => (
                         <button
                           key={alt}
                           type="button"
-                          onClick={() => {
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
                             playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
                             onChar(alt);
                             setAltPicker(null);
                           }}
-                          className={`min-w-[34px] h-9 px-2 rounded text-lg font-medium hover:bg-teal-600 hover:text-white cursor-pointer ${theme.popupText}`}
+                          className={`min-w-[36px] h-9 px-2.5 rounded text-lg font-medium hover:bg-teal-600 hover:text-white active:bg-teal-600 active:text-white cursor-pointer ${theme.popupText}`}
                         >
                           {alt}
                         </button>
@@ -614,19 +620,22 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
                 <div key={keyId} className="relative">
                   {altPicker?.keyId === keyId && (
                     <div
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => e.stopPropagation()}
-                      className={`absolute -top-12 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
+                      className={`absolute -top-12 ${getAltAlignClass(idx, activeRows[1].length)} z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
                     >
                       {altPicker.items.map((alt) => (
                         <button
                           key={alt}
                           type="button"
-                          onClick={() => {
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
                             playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
                             onChar(alt);
                             setAltPicker(null);
                           }}
-                          className={`min-w-[34px] h-9 px-2 rounded text-lg font-medium hover:bg-teal-600 hover:text-white cursor-pointer ${theme.popupText}`}
+                          className={`min-w-[36px] h-9 px-2.5 rounded text-lg font-medium hover:bg-teal-600 hover:text-white active:bg-teal-600 active:text-white cursor-pointer ${theme.popupText}`}
                         >
                           {alt}
                         </button>
@@ -704,19 +713,22 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
                   <div key={keyId} className="relative">
                     {altPicker?.keyId === keyId && (
                       <div
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className={`absolute -top-12 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
+                        className={`absolute -top-12 ${getAltAlignClass(idx, activeRows[2].length)} z-40 flex items-center gap-1 p-1 rounded-lg shadow-2xl border ${theme.toolbarBorder} ${theme.popupBg}`}
                       >
                         {altPicker.items.map((alt) => (
                           <button
                             key={alt}
                             type="button"
-                            onClick={() => {
+                            onPointerDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
                               playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
                               onChar(alt);
                               setAltPicker(null);
                             }}
-                            className={`min-w-[34px] h-9 px-2 rounded text-lg font-medium hover:bg-teal-600 hover:text-white cursor-pointer ${theme.popupText}`}
+                            className={`min-w-[36px] h-9 px-2.5 rounded text-lg font-medium hover:bg-teal-600 hover:text-white active:bg-teal-600 active:text-white cursor-pointer ${theme.popupText}`}
                           >
                             {alt}
                           </button>

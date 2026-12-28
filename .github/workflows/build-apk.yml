@@ -825,6 +825,7 @@ jobs:
           import android.content.ClipboardManager
           import android.content.Context
           import android.graphics.Color
+          import android.graphics.drawable.ColorDrawable
           import android.graphics.drawable.GradientDrawable
           import android.inputmethodservice.InputMethodService
           import android.os.Build
@@ -873,6 +874,13 @@ jobs:
               private var previewLastIsWord = false
               private val dismissPreviewRunnable = Runnable { previewPopup?.dismiss() }
               private var altPopup: PopupWindow? = null
+              private var altRowRef: LinearLayout? = null
+              private var altItems: List<TextView> = emptyList()
+              private var altValues: List<String> = emptyList()
+              private var altActiveIndex = 0
+              private var altHasSlid = false
+              private var altThemeRef: ThemePalette? = null
+              private var altKeyActive = false
 
               private var vibrator: Vibrator? = null
               private var clickEffect: VibrationEffect? = null
@@ -1529,14 +1537,18 @@ jobs:
                   val hasLongPress = editShortcut != null || longPressAlts.isNotEmpty()
                   var longTriggered = false
                   var longRunnable: Runnable? = null
+                  var downRawX = 0f
 
                   frame.setOnTouchListener { v, event ->
                       when (event.actionMasked) {
                           MotionEvent.ACTION_DOWN -> {
+                              dismissAltPopup()
                               v.scaleX = 0.96f
                               v.scaleY = 0.96f
                               v.alpha = 0.78f
                               longTriggered = false
+                              altKeyActive = false
+                              downRawX = event.rawX
                               val activeText = if (shiftState != ShiftState.OFF) def.shift else def.normal
                               if (!hasLongPress) {
                                   // Zero-latency type directly on finger down
@@ -1557,11 +1569,23 @@ jobs:
                                           typeText(alt)
                                       } else {
                                           vibrate()
+                                          altKeyActive = true
+                                          altHasSlid = false
+                                          v.parent?.requestDisallowInterceptTouchEvent(true)
                                           showAltPicker(v, longPressAlts, theme)
                                       }
                                   }
                                   longRunnable = r
                                   handler.postDelayed(r, if (editShortcut != null) 280L else 260L)
+                              }
+                              true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              if (longTriggered && altKeyActive && altValues.isNotEmpty() && altPopup?.isShowing == true) {
+                                  if (!altHasSlid && kotlin.math.abs(event.rawX - downRawX) >= dp(8)) {
+                                      altHasSlid = true
+                                  }
+                                  updateAltHighlightByRawX(event.rawX)
                               }
                               true
                           }
@@ -1571,7 +1595,15 @@ jobs:
                               v.alpha = 1f
                               longRunnable?.let { handler.removeCallbacks(it) }
                               longRunnable = null
-                              if (hasLongPress && !longTriggered) {
+                              if (longTriggered && altKeyActive) {
+                                  altKeyActive = false
+                                  if (altHasSlid && altActiveIndex in altValues.indices) {
+                                      val chosen = altValues[altActiveIndex]
+                                      dismissAltPopup()
+                                      typeText(chosen)
+                                  }
+                                  // If user lifted straight up without sliding, keep non-focusable popup open so they can tap any alt
+                              } else if (hasLongPress && !longTriggered) {
                                   val activeText = if (shiftState != ShiftState.OFF) def.shift else def.normal
                                   showKeyPreview(v, activeText, theme)
                                   typeText(activeText)
@@ -1584,6 +1616,7 @@ jobs:
                               v.alpha = 1f
                               longRunnable?.let { handler.removeCallbacks(it) }
                               longRunnable = null
+                              altKeyActive = false
                               true
                           }
                           else -> false
@@ -1613,6 +1646,7 @@ jobs:
                           setOnTouchListener { v, event ->
                               when (event.actionMasked) {
                                   MotionEvent.ACTION_DOWN -> {
+                                      dismissAltPopup()
                                       v.scaleX = 0.96f
                                       v.scaleY = 0.96f
                                       v.alpha = 0.78f
@@ -1645,6 +1679,7 @@ jobs:
                       setOnTouchListener { _, event ->
                           when (event.action) {
                               MotionEvent.ACTION_DOWN -> {
+                                  dismissAltPopup()
                                   handleBackspace()
                                   startBackspaceRepeat()
                                   true
@@ -1672,6 +1707,7 @@ jobs:
                           val threshold = dp(10).toFloat()
                           when (event.actionMasked) {
                               MotionEvent.ACTION_DOWN -> {
+                                  dismissAltPopup()
                                   v.parent?.requestDisallowInterceptTouchEvent(true)
                                   downX = event.rawX
                                   switched = false
@@ -1771,39 +1807,97 @@ jobs:
                   handler.postDelayed(dismissPreviewRunnable, if (isWord) 360 else 110)
               }
 
+              private fun updateAltItemStyles(activeIdx: Int) {
+                  val theme = altThemeRef ?: return
+                  altActiveIndex = activeIdx
+                  altItems.forEachIndexed { idx, tv ->
+                      val selected = idx == activeIdx
+                      tv.background = if (selected) roundedRect(theme.accent, theme.accent, 6f) else null
+                      tv.setTextColor(parsedColor(if (selected) "#FFFFFF" else theme.popupText))
+                  }
+              }
+
+              private fun updateAltHighlightByRawX(rawX: Float) {
+                  val row = altRowRef ?: return
+                  if (altItems.isEmpty()) return
+                  val loc = IntArray(2)
+                  row.getLocationOnScreen(loc)
+                  val relX = (rawX - loc[0]).coerceIn(0f, (row.width - 1).coerceAtLeast(1).toFloat())
+                  val step = row.width.toFloat() / altItems.size.coerceAtLeast(1)
+                  val idx = (relX / step).toInt().coerceIn(0, altItems.lastIndex)
+                  if (idx != altActiveIndex) {
+                      updateAltItemStyles(idx)
+                  }
+              }
+
+              private fun dismissAltPopup() {
+                  altPopup?.dismiss()
+                  altPopup = null
+                  altRowRef = null
+                  altItems = emptyList()
+                  altValues = emptyList()
+                  altKeyActive = false
+                  altHasSlid = false
+              }
+
               private fun showAltPicker(anchor: View, alts: List<String>, theme: ThemePalette) {
                   dismissPopups()
+                  if (alts.isEmpty()) return
                   val row = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       background = roundedRect(theme.popupBg, theme.border, 8f)
                       setPadding(dp(4), dp(4), dp(4), dp(4))
                   }
+                  val views = mutableListOf<TextView>()
                   alts.forEach { alt ->
                       val tv = TextView(this).apply {
                           text = alt
                           gravity = Gravity.CENTER
-                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                          minWidth = dp(40)
+                          minHeight = dp(40)
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
                           setTextColor(parsedColor(theme.popupText))
                           setPadding(dp(10), dp(6), dp(10), dp(6))
                           setOnClickListener {
-                              altPopup?.dismiss()
+                              dismissAltPopup()
                               typeText(alt)
                           }
                       }
                       row.addView(tv)
+                      views.add(tv)
                   }
                   row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-                  altPopup = PopupWindow(row, row.measuredWidth, row.measuredHeight, true).apply {
+                  val popW = row.measuredWidth
+                  val popH = row.measuredHeight
+                  altRowRef = row
+                  altItems = views
+                  altValues = alts
+                  altThemeRef = theme
+                  updateAltItemStyles(0)
+
+                  // Clamp horizontal position cleanly within screen width
+                  val loc = IntArray(2)
+                  anchor.getLocationOnScreen(loc)
+                  val screenW = resources.displayMetrics.widthPixels
+                  val desiredScreenX = loc[0] + (anchor.width - popW) / 2
+                  val clampedScreenX = desiredScreenX.coerceIn(dp(4), (screenW - popW - dp(4)).coerceAtLeast(dp(4)))
+                  val xOff = clampedScreenX - loc[0]
+                  val yOff = -(anchor.height + popH + dp(6))
+
+                  // CRITICAL: focusable MUST be false inside InputMethodService so it never steals focus or freezes the keyboard!
+                  altPopup = PopupWindow(row, popW, popH, false).apply {
                       elevation = dp(8).toFloat()
+                      isTouchable = true
                       isOutsideTouchable = true
-                      showAsDropDown(anchor, (anchor.width - row.measuredWidth) / 2, -(anchor.height + row.measuredHeight + dp(4)))
+                      setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                      showAsDropDown(anchor, xOff, yOff)
                   }
               }
 
               private fun dismissPopups() {
                   handler.removeCallbacks(dismissPreviewRunnable)
                   previewPopup?.dismiss()
-                  altPopup?.dismiss()
+                  dismissAltPopup()
               }
 
               private fun startBackspaceRepeat() {
