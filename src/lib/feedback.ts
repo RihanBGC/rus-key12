@@ -24,7 +24,7 @@ export function playKeyFeedback(
 ) {
   if (hapticsEnabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
-      navigator.vibrate(kind === 'backspace' ? 14 : kind === 'enter' ? 18 : 10);
+      navigator.vibrate(kind === 'backspace' ? 8 : kind === 'enter' ? 10 : 6);
     } catch {
       // Ignore permission/unsupported errors silently
     }

@@ -135,11 +135,14 @@ export default function App() {
   }, [snippets]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.text, text);
-    } catch {
-      // Ignore quota errors
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.text, text);
+      } catch {
+        // Ignore quota errors
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [text]);
 
   const notify = useCallback((msg: string) => {
@@ -201,7 +204,10 @@ export default function App() {
   const fullText = useMemo(() => text + previewComposing, [text, previewComposing]);
 
   useEffect(() => {
-    editorEndRef.current?.scrollIntoView({ block: 'nearest' });
+    const raf = window.requestAnimationFrame(() => {
+      editorEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [fullText]);
 
   const handleChar = useCallback(
@@ -243,10 +249,16 @@ export default function App() {
     setText((prev) => {
       if (!prev) return prev;
       pushHistory(prev);
-      // Properly handle surrogate pairs (emojis)
-      const chars = Array.from(prev);
-      chars.pop();
-      return chars.join('');
+      // Remove surrogate pair (emoji) in O(1) without allocating Array.from(prev)
+      const len = prev.length;
+      if (len >= 2) {
+        const last = prev.charCodeAt(len - 1);
+        const secondLast = prev.charCodeAt(len - 2);
+        if (last >= 0xdc00 && last <= 0xdfff && secondLast >= 0xd800 && secondLast <= 0xdbff) {
+          return prev.slice(0, -2);
+        }
+      }
+      return prev.slice(0, -1);
     });
   }, [mode, composingBuffer, pushHistory]);
 
@@ -410,6 +422,52 @@ export default function App() {
     setSnippets((prev) => prev.filter((s) => s.id !== id));
     notify('স্ন্যাপ মুছে ফেলা হয়েছে');
   };
+
+  const handleEditAction = useCallback(
+    async (action: 'cut' | 'copy' | 'paste') => {
+      if (action === 'paste') {
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (!clip) {
+            notify('ক্লিপবোর্ড খালি আছে');
+            return;
+          }
+          handleInsertSnippet(clip);
+          notify('পেস্ট করা হয়েছে');
+        } catch {
+          notify('ক্লিপবোর্ড অনুমতি পাওয়া যায়নি');
+        }
+        return;
+      }
+
+      const selected = window.getSelection()?.toString() ?? '';
+      const target = selected || fullText;
+      if (!target) {
+        notify(action === 'cut' ? 'কাট করার মতো কিছু নেই' : 'কপি করার মতো কিছু নেই');
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(target);
+        if (action === 'cut') {
+          if (selected && text.includes(selected)) {
+            pushHistory(text);
+            setText((prev) => prev.replace(selected, ''));
+          } else {
+            pushHistory(text);
+            setText('');
+            setComposingBuffer('');
+          }
+          notify('কাট করা হয়েছে');
+        } else {
+          notify('কপি করা হয়েছে');
+        }
+      } catch {
+        notify('ক্লিপবোর্ডে সংরক্ষণ করা যায়নি');
+      }
+    },
+    [fullText, text, handleInsertSnippet, pushHistory, notify]
+  );
 
   // Support physical hardware keyboard typing directly into the pad
   useEffect(() => {
@@ -685,6 +743,7 @@ export default function App() {
               snippets={snippets}
               shiftState={shiftState}
               onShiftToggle={handleShiftToggle}
+              onEditAction={handleEditAction}
             />
           </div>
         </section>

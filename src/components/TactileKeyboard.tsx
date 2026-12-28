@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowBigUp,
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   CornerDownLeft,
   Delete,
@@ -46,6 +44,7 @@ interface TactileKeyboardProps {
   snippets: SavedSnippet[];
   shiftState: 'off' | 'once' | 'caps';
   onShiftToggle: () => void;
+  onEditAction?: (action: 'cut' | 'copy' | 'paste') => void;
 }
 
 type DrawerMode = 'none' | 'emoji' | 'clipboard' | 'more-bn';
@@ -65,6 +64,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   snippets,
   shiftState,
   onShiftToggle,
+  onEditAction,
 }) => {
   const theme = KEYBOARD_THEMES[settings.theme] || KEYBOARD_THEMES.classic;
   const [symbolPage, setSymbolPage] = useState<SymbolPage>('none');
@@ -78,8 +78,19 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   const repeatTimerRef = useRef<number | null>(null);
   const altHoldTimerRef = useRef<number | null>(null);
   const altTriggeredRef = useRef(false);
+  const firedOnDownRef = useRef<string | null>(null);
+  const spaceStartXRef = useRef<number | null>(null);
+  const spaceSwipedRef = useRef(false);
+  const lastBanglaModeRef = useRef<KeyboardMode>(mode === 'en' ? 'bn-jatiya' : mode);
+  const [spaceDragX, setSpaceDragX] = useState(0);
 
   const isBangla = mode !== 'en';
+
+  useEffect(() => {
+    if (mode !== 'en') {
+      lastBanglaModeRef.current = mode;
+    }
+  }, [mode]);
 
   // Ridmik-style tall rectangular keycaps
   const keyHeightClass =
@@ -113,7 +124,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
     if (popupTimerRef.current) window.clearTimeout(popupTimerRef.current);
     popupTimerRef.current = window.setTimeout(() => {
       setPopup(null);
-    }, 210);
+    }, 120);
   };
 
   const getDisplayedKey = (k: KeyDef) => {
@@ -147,21 +158,70 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
     onChar(rawVal);
   };
 
+  const getLongPressAlts = (k: KeyDef): string[] => {
+    if (symbolPage !== 'none') return [];
+    if (k.alts && k.alts.length > 0) return k.alts;
+    const isFixedBangla = mode === 'bn-jatiya' || mode === 'bn-probhat';
+    if (isFixedBangla && k.shiftValue && k.shiftValue !== k.value) {
+      return [k.shiftValue];
+    }
+    return [];
+  };
+
+  const getEditShortcut = (k: KeyDef): { action: 'cut' | 'copy' | 'paste'; label: string } | null => {
+    if (symbolPage !== 'none' || (mode !== 'en' && mode !== 'bn-phonetic')) return null;
+    const lower = k.value.toLowerCase();
+    if (lower === 'x') return { action: 'cut', label: 'কাট' };
+    if (lower === 'c') return { action: 'copy', label: 'কপি' };
+    if (lower === 'v') return { action: 'paste', label: 'পেস্ট' };
+    return null;
+  };
+
   const handleKeyPointerDown = (k: KeyDef, keyId: string) => {
     altTriggeredRef.current = false;
+    firedOnDownRef.current = null;
     if (altHoldTimerRef.current) window.clearTimeout(altHoldTimerRef.current);
-    if (symbolPage === 'none' && k.alts && k.alts.length > 0) {
+    const shortcut = onEditAction ? getEditShortcut(k) : null;
+    if (shortcut && onEditAction) {
       altHoldTimerRef.current = window.setTimeout(() => {
         altTriggeredRef.current = true;
-        setAltPicker({ keyId, items: k.alts! });
-      }, 360);
+        playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
+        showKeyPopup(shortcut.label, keyId);
+        onEditAction(shortcut.action);
+        setAltPicker(null);
+      }, 280);
+      return;
     }
+    const holdAlts = getLongPressAlts(k);
+    if (holdAlts.length > 0) {
+      altHoldTimerRef.current = window.setTimeout(() => {
+        altTriggeredRef.current = true;
+        if (holdAlts.length === 1) {
+          const ch = holdAlts[0];
+          playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
+          showKeyPopup(ch, keyId);
+          onChar(ch);
+          setAltPicker(null);
+        } else {
+          setAltPicker({ keyId, items: holdAlts });
+        }
+      }, 260);
+      return;
+    }
+    // Zero-latency instant type on pointerdown for keys without long-press actions
+    firedOnDownRef.current = keyId;
+    setAltPicker(null);
+    handleKeyPress(k, keyId);
   };
 
   const handleKeyPointerUp = (k: KeyDef, keyId: string) => {
     if (altHoldTimerRef.current) {
       window.clearTimeout(altHoldTimerRef.current);
       altHoldTimerRef.current = null;
+    }
+    if (firedOnDownRef.current === keyId) {
+      firedOnDownRef.current = null;
+      return;
     }
     if (!altTriggeredRef.current) {
       setAltPicker(null);
@@ -171,6 +231,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   };
 
   const cancelAltHold = () => {
+    firedOnDownRef.current = null;
     if (altHoldTimerRef.current) {
       window.clearTimeout(altHoldTimerRef.current);
       altHoldTimerRef.current = null;
@@ -196,19 +257,50 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
       repeatTimerRef.current = window.setInterval(() => {
         playKeyFeedback('backspace', settings.soundEnabled, settings.hapticsEnabled);
         onBackspace();
-      }, 65);
-    }, 360);
+      }, 42);
+    }, 260);
   };
 
-  const cycleMode = (dir: 1 | -1 = 1) => {
+  const toggleBanglaEnglish = () => {
     playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
     setSymbolPage('none');
     setDrawer('none');
     setAltPicker(null);
-    const order: KeyboardMode[] = ['bn-jatiya', 'bn-probhat', 'bn-phonetic', 'en'];
-    const idx = order.indexOf(mode);
-    const next = order[(idx + dir + order.length) % order.length];
-    onModeChange(next);
+    if (mode === 'en') {
+      onModeChange(lastBanglaModeRef.current === 'en' ? 'bn-jatiya' : lastBanglaModeRef.current);
+    } else {
+      lastBanglaModeRef.current = mode;
+      onModeChange('en');
+    }
+  };
+
+  const finishSpaceGesture = (clientX: number | null) => {
+    const startX = spaceStartXRef.current;
+    const alreadySwiped = spaceSwipedRef.current;
+    spaceStartXRef.current = null;
+    spaceSwipedRef.current = false;
+    setSpaceDragX(0);
+
+    if (alreadySwiped) return;
+    if (startX !== null && clientX !== null && Math.abs(clientX - startX) >= 10) {
+      toggleBanglaEnglish();
+      return;
+    }
+    if (startX !== null) {
+      playKeyFeedback('space', settings.soundEnabled, settings.hapticsEnabled);
+      onSpace();
+    }
+  };
+
+  const moveSpaceGesture = (clientX: number) => {
+    if (spaceStartXRef.current === null || spaceSwipedRef.current) return;
+    const delta = clientX - spaceStartXRef.current;
+    setSpaceDragX(Math.max(-24, Math.min(24, delta)));
+    if (Math.abs(delta) >= 10) {
+      spaceSwipedRef.current = true;
+      setSpaceDragX(0);
+      toggleBanglaEnglish();
+    }
   };
 
   const activeRows: KeyDef[][] =
@@ -716,40 +808,42 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
               </span>
             </button>
 
-            {/* Spacebar with ◀ জাতীয় ▶ language switch arrows */}
-            <div
-              className={`flex-[3.9] ${keyHeightClass} rounded-[5px] flex items-stretch overflow-hidden ${theme.keyBg} ${theme.keyBorder}`}
+            {/* Spacebar: single clean slide handler (Bangla ↔ English) */}
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                spaceStartXRef.current = e.clientX;
+                spaceSwipedRef.current = false;
+                setSpaceDragX(0);
+                const onWinMove = (ev: PointerEvent) => moveSpaceGesture(ev.clientX);
+                const onWinUp = (ev: PointerEvent) => {
+                  window.removeEventListener('pointermove', onWinMove);
+                  window.removeEventListener('pointerup', onWinUp);
+                  window.removeEventListener('pointercancel', onWinCancel);
+                  finishSpaceGesture(ev.clientX);
+                };
+                const onWinCancel = () => {
+                  window.removeEventListener('pointermove', onWinMove);
+                  window.removeEventListener('pointerup', onWinUp);
+                  window.removeEventListener('pointercancel', onWinCancel);
+                  spaceStartXRef.current = null;
+                  spaceSwipedRef.current = false;
+                  setSpaceDragX(0);
+                };
+                window.addEventListener('pointermove', onWinMove);
+                window.addEventListener('pointerup', onWinUp);
+                window.addEventListener('pointercancel', onWinCancel);
+              }}
+              className={`kb-key flex-[3.9] ${keyHeightClass} rounded-[5px] touch-none select-none text-[16px] font-medium flex items-center justify-center cursor-grab active:cursor-grabbing truncate ${theme.keyBg} ${theme.keyText} ${theme.keyBorder}`}
+              title="ট্যাপ করুন স্পেস · স্লাইড করে বাংলা ↔ English"
             >
-              <button
-                type="button"
-                onClick={() => cycleMode(-1)}
-                aria-label="আগের লেআউট"
-                title="আগের লেআউট"
-                className={`px-2 flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer ${theme.keyText}`}
-              >
-                <ChevronLeft className="w-4 h-4 fill-current" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playKeyFeedback('space', settings.soundEnabled, settings.hapticsEnabled);
-                  onSpace();
-                }}
-                className={`kb-key flex-1 text-[16px] font-medium flex items-center justify-center cursor-pointer truncate ${theme.keyText}`}
-                title="স্পেস"
+              <span
+                className="inline-block transition-transform duration-75"
+                style={spaceDragX !== 0 ? { transform: `translateX(${spaceDragX}px)` } : undefined}
               >
                 {spaceLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => cycleMode(1)}
-                aria-label="পরের লেআউট"
-                title="পরের লেআউট"
-                className={`px-2 flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer ${theme.keyText}`}
-              >
-                <ChevronRight className="w-4 h-4 fill-current" />
-              </button>
-            </div>
+              </span>
+            </button>
 
             <button
               type="button"

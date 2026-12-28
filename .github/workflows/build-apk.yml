@@ -666,32 +666,32 @@ jobs:
 
               val jatiyaRows = listOf(
                   listOf(
-                      KeyDef("ঙ", "ং", "ং"), KeyDef("য", "য়", "য়"), KeyDef("ড", "ঢ", "ঢ"), KeyDef("প", "ফ", "ফ"), KeyDef("ট", "ঠ", "ঠ"),
-                      KeyDef("চ", "ছ", "ছ"), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("হ", "ঞ", "ঞ", listOf("ঞ", "ঃ")), KeyDef("গ", "ঘ", "ঘ"), KeyDef("ড়", "ঢ়", "ঢ়")
+                      KeyDef("ঙ", "ং", "ং", listOf("ং")), KeyDef("য", "য়", "য়", listOf("য়")), KeyDef("ড", "ঢ", "ঢ", listOf("ঢ")), KeyDef("প", "ফ", "ফ", listOf("ফ")), KeyDef("ট", "ঠ", "ঠ", listOf("ঠ")),
+                      KeyDef("চ", "ছ", "ছ", listOf("ছ")), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("হ", "ঞ", "ঞ", listOf("ঞ", "ঃ")), KeyDef("গ", "ঘ", "ঘ", listOf("ঘ")), KeyDef("ড়", "ঢ়", "ঢ়", listOf("ঢ়"))
                   ),
                   listOf(
                       KeyDef("ৃ", "ঋ", "ঋ", listOf("ঋ", "র্")), KeyDef("ু", "উ", "উ", listOf("উ", "ূ", "ঊ")), KeyDef("ি", "ই", "ই", listOf("ই", "ী", "ঈ")),
                       KeyDef("া", "আ", "আ", listOf("আ", "অ")), KeyDef("্", "্", "", listOf("ৎ", "ঃ", "ঁ", "র্", "ক্ষ", "জ্ঞ", "৳")),
-                      KeyDef("ব", "ভ", "ভ"), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")), KeyDef("দ", "ধ", "ধ")
+                      KeyDef("ব", "ভ", "ভ", listOf("ভ")), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")), KeyDef("দ", "ধ", "ধ", listOf("ধ"))
                   ),
                   listOf(
                       KeyDef("্র", "্য", "্য", listOf("্য", "র্")), KeyDef("ো", "ও", "ও", listOf("ও", "ৌ", "ঔ")), KeyDef("ে", "এ", "এ", listOf("এ", "ৈ", "ঐ")),
-                      KeyDef("র", "ল", "ল"), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঁ")), KeyDef("স", "ষ", "ষ"), KeyDef("ম", "শ", "শ")
+                      KeyDef("র", "ল", "ল", listOf("ল")), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঁ")), KeyDef("স", "ষ", "ষ", listOf("ষ")), KeyDef("ম", "শ", "শ", listOf("শ"))
                   )
               )
 
               val probhatRows = listOf(
                   listOf(
-                      KeyDef("দ", "ধ", "ধ"), KeyDef("ূ", "ঊ", "ঊ"), KeyDef("ী", "ঈ", "ঈ"), KeyDef("র", "ড়", "ড়", listOf("ড়", "ঢ়", "র্")), KeyDef("ট", "ঠ", "ঠ"),
-                      KeyDef("এ", "ঐ", "ঐ"), KeyDef("ু", "উ", "উ"), KeyDef("ি", "ই", "ই"), KeyDef("ও", "ঔ", "ঔ"), KeyDef("প", "ফ", "ফ")
+                      KeyDef("দ", "ধ", "ধ", listOf("ধ")), KeyDef("ূ", "ঊ", "ঊ", listOf("ঊ")), KeyDef("ী", "ঈ", "ঈ", listOf("ঈ")), KeyDef("র", "ড়", "ড়", listOf("ড়", "ঢ়", "র্")), KeyDef("ট", "ঠ", "ঠ", listOf("ঠ")),
+                      KeyDef("এ", "ঐ", "ঐ", listOf("ঐ")), KeyDef("ু", "উ", "উ", listOf("উ")), KeyDef("ি", "ই", "ই", listOf("ই")), KeyDef("ও", "ঔ", "ঔ", listOf("ঔ")), KeyDef("প", "ফ", "ফ", listOf("ফ"))
                   ),
                   listOf(
-                      KeyDef("া", "অ", "অ", listOf("অ", "আ")), KeyDef("স", "ষ", "ষ"), KeyDef("ড", "ঢ", "ঢ"), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")),
-                      KeyDef("গ", "ঘ", "ঘ"), KeyDef("হ", "ঃ", "ঃ"), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ল", "ং", "ং", listOf("ং", "ঙ"))
+                      KeyDef("া", "অ", "অ", listOf("অ", "আ")), KeyDef("স", "ষ", "ষ", listOf("ষ")), KeyDef("ড", "ঢ", "ঢ", listOf("ঢ")), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")),
+                      KeyDef("গ", "ঘ", "ঘ", listOf("ঘ")), KeyDef("হ", "ঃ", "ঃ", listOf("ঃ")), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ল", "ং", "ং", listOf("ং", "ঙ"))
                   ),
                   listOf(
-                      KeyDef("য়", "য", "য", listOf("য", "্য")), KeyDef("শ", "ঢ়", "ঢ়"), KeyDef("চ", "ছ", "ছ"), KeyDef("আ", "ঋ", "ঋ", listOf("ঋ", "ৃ")),
-                      KeyDef("ব", "ভ", "ভ"), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঞ", "ঁ")), KeyDef("ম", "্", "্", listOf("্", "্র", "্য", "৳"))
+                      KeyDef("য়", "য", "য", listOf("য", "্য")), KeyDef("শ", "ঢ়", "ঢ়", listOf("ঢ়")), KeyDef("চ", "ছ", "ছ", listOf("ছ")), KeyDef("আ", "ঋ", "ঋ", listOf("ঋ", "ৃ")),
+                      KeyDef("ব", "ভ", "ভ", listOf("ভ")), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঞ", "ঁ")), KeyDef("ম", "্", "্", listOf("্", "্র", "্য", "৳"))
                   )
               )
 
@@ -852,6 +852,7 @@ jobs:
               enum class ShiftState { OFF, ONCE, CAPS }
 
               private var mode = Mode.JATIYA
+              private var lastBanglaMode = if (Mode.JATIYA == Mode.ENGLISH) Mode.JATIYA else Mode.JATIYA
               private var shiftState = ShiftState.OFF
               private var symbolPage = 0 // 0=letters, 1=sym1, 2=sym2
               private var showMore = false
@@ -861,17 +862,44 @@ jobs:
               private var lastShiftTap = 0L
               private var actionLabel = "↵"
 
+              private class KeyBinding(val def: KeyDef, val main: TextView, val sub: TextView?, val hasHint: Boolean)
+
               private val composing = StringBuilder()
               private val handler = Handler(Looper.getMainLooper())
               private var backspaceRepeater: Runnable? = null
               private var previewPopup: PopupWindow? = null
+              private var previewTextView: TextView? = null
+              private var previewBgDrawable: GradientDrawable? = null
+              private var previewLastIsWord = false
+              private val dismissPreviewRunnable = Runnable { previewPopup?.dismiss() }
               private var altPopup: PopupWindow? = null
+
+              private var vibrator: Vibrator? = null
+              private var clickEffect: VibrationEffect? = null
+              private val colorCache = HashMap<String, Int>()
+              private val trailingWordRegex = Regex("[A-Za-z]+$")
+
+              private var cachedThemeId = "classic"
+              private var cachedKeyHeight = "normal"
+              private var cachedShowNumRow = false
+              private var cachedHaptics = true
+              private var cachedPopup = true
+              private var cachedAutoSpace = true
+              private var lastBuiltSignature = ""
+
+              private val keyBindings = mutableListOf<KeyBinding>()
+              private var shiftButtonRef: TextView? = null
+              private val suggestionViews = mutableListOf<TextView>()
+              private val suggestionSeps = mutableListOf<View>()
+              private var lastSuggestionWords: List<String> = emptyList()
 
               private lateinit var rootContainer: LinearLayout
               private lateinit var suggestionRow: LinearLayout
               private lateinit var composingChip: TextView
 
               override fun onCreateInputView(): View {
+                  initVibrator()
+                  refreshPrefs()
                   loadSavedMode()
                   rootContainer = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
@@ -882,8 +910,14 @@ jobs:
 
               override fun onWindowShown() {
                   super.onWindowShown()
+                  refreshPrefs()
                   if (::rootContainer.isInitialized) {
-                      rebuildKeyboard()
+                      val sig = currentSignature()
+                      if (sig != lastBuiltSignature) {
+                          rebuildKeyboard()
+                      } else {
+                          updateSuggestionBar()
+                      }
                   }
               }
 
@@ -909,28 +943,57 @@ jobs:
                   stopBackspaceRepeat()
               }
 
+              private fun initVibrator() {
+                  vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+                  } else {
+                      @Suppress("DEPRECATION")
+                      getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      clickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+                  }
+              }
+
+              private fun refreshPrefs() {
+                  cachedThemeId = KeyboardPrefs.getThemeId(this)
+                  cachedKeyHeight = KeyboardPrefs.getKeyHeight(this)
+                  cachedShowNumRow = KeyboardPrefs.showNumberRow(this)
+                  cachedHaptics = KeyboardPrefs.isHapticsEnabled(this)
+                  cachedPopup = KeyboardPrefs.isPopupEnabled(this)
+                  cachedAutoSpace = KeyboardPrefs.isAutoSpace(this)
+              }
+
+              private fun parsedColor(hex: String): Int = colorCache.getOrPut(hex) { Color.parseColor(hex) }
+
+              private fun currentSignature(): String = "$cachedThemeId|$cachedKeyHeight|$cachedShowNumRow|$mode|$symbolPage|$showEmoji|$showClipboard|$showMore|$actionLabel"
+
               private fun loadSavedMode() {
                   mode = runCatching { Mode.valueOf(KeyboardPrefs.getDefaultMode(this)) }
                       .getOrDefault(Mode.JATIYA)
               }
 
-              private fun activeTheme(): ThemePalette = KeyboardLayouts.themeById(KeyboardPrefs.getThemeId(this))
+              private fun activeTheme(): ThemePalette = KeyboardLayouts.themeById(cachedThemeId)
 
-              private fun keyHeightDp(): Int = when (KeyboardPrefs.getKeyHeight(this)) {
+              private fun keyHeightDp(): Int = when (cachedKeyHeight) {
                   "compact" -> 46
                   "tall" -> 58
                   else -> 52
               }
 
-              private fun cycleMode(dir: Int) {
+              private fun toggleBanglaEnglish() {
                   vibrate()
                   commitComposing()
                   symbolPage = 0
                   shiftState = ShiftState.OFF
                   showEmoji = false
                   showClipboard = false
-                  val all = Mode.values()
-                  mode = all[(mode.ordinal + dir + all.size) % all.size]
+                  if (mode == Mode.ENGLISH) {
+                      mode = if (lastBanglaMode == Mode.ENGLISH) Mode.JATIYA else lastBanglaMode
+                  } else {
+                      lastBanglaMode = mode
+                      mode = Mode.ENGLISH
+                  }
                   rebuildKeyboard()
               }
 
@@ -941,8 +1004,15 @@ jobs:
                   val isBangla = mode != Mode.ENGLISH
                   val kh = keyHeightDp()
 
+                  lastBuiltSignature = currentSignature()
+                  keyBindings.clear()
+                  shiftButtonRef = null
+                  suggestionViews.clear()
+                  suggestionSeps.clear()
+                  lastSuggestionWords = emptyList()
+
                   rootContainer.removeAllViews()
-                  rootContainer.setBackgroundColor(Color.parseColor(theme.surface))
+                  rootContainer.setBackgroundColor(parsedColor(theme.surface))
                   rootContainer.setPadding(dp(3), 0, dp(3), dp(8))
 
                   // Top Bar: [📋] [Suggestions] [⋯]
@@ -1019,7 +1089,7 @@ jobs:
                   }
 
                   // Optional Number Row
-                  if (KeyboardPrefs.showNumberRow(this) && symbolPage == 0) {
+                  if (cachedShowNumRow && symbolPage == 0) {
                       val nums = if (isBangla) KeyboardLayouts.numRowBn else KeyboardLayouts.numRowEn
                       val numRow = LinearLayout(this).apply {
                           orientation = LinearLayout.HORIZONTAL
@@ -1073,8 +1143,9 @@ jobs:
                                       else -> ShiftState.OFF
                                   }
                                   lastShiftTap = now
-                                  rebuildKeyboard()
+                                  updateShiftUi(theme)
                               }
+                              shiftButtonRef = shiftBtn
                               rowLayout.addView(shiftBtn, LinearLayout.LayoutParams(0, dp(kh), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
                           } else {
                               val altSymLabel = if (symbolPage == 1) "=\\<" else (if (isBangla) "?১২৩" else "?123")
@@ -1124,25 +1195,17 @@ jobs:
                   val commaBtn = makeSimpleKey(",", theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 20f) { typeText(",") }
                   bottom.addView(commaBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 0.9f).apply { setMargins(dp(2), 0, dp(2), 0) })
 
-                  // Spacebar with ◀ ▶ layout arrows and drag-to-move cursor
-                  val spaceBox = LinearLayout(this).apply {
-                      orientation = LinearLayout.HORIZONTAL
-                      gravity = Gravity.CENTER_VERTICAL
-                      background = roundedRect(theme.keyBg, theme.border, 5f)
-                  }
-                  val prevArrow = makeFlatIconButton("◀", kh - 2, 12f, theme.hintText) { cycleMode(-1) }
+                  // Spacebar: single clean slide handler (Bangla ↔ English)
                   val spaceLabel = when (mode) {
                       Mode.JATIYA -> "জাতীয়"
                       Mode.PROBHAT -> "প্রভাত"
                       Mode.PHONETIC -> "ফনেটিক"
                       Mode.ENGLISH -> "English"
                   }
-                  val spaceMain = makeSpacebarView(spaceLabel, theme, kh - 2)
-                  val nextArrow = makeFlatIconButton("▶", kh - 2, 12f, theme.hintText) { cycleMode(1) }
-                  spaceBox.addView(prevArrow, LinearLayout.LayoutParams(dp(28), dp(kh - 2)))
-                  spaceBox.addView(spaceMain, LinearLayout.LayoutParams(0, dp(kh - 2), 1f))
-                  spaceBox.addView(nextArrow, LinearLayout.LayoutParams(dp(28), dp(kh - 2)))
-                  bottom.addView(spaceBox, LinearLayout.LayoutParams(0, dp(kh - 2), 4.0f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                  val spaceMain = makeSpacebarView(spaceLabel, theme, kh - 2).apply {
+                      background = roundedRect(theme.keyBg, theme.border, 5f)
+                  }
+                  bottom.addView(spaceMain, LinearLayout.LayoutParams(0, dp(kh - 2), 4.0f).apply { setMargins(dp(2), 0, dp(2), 0) })
 
                   val dotChar = if (isBangla) "।" else "."
                   val dotBtn = makeSimpleKey(dotChar, theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 22f) { typeText(dotChar) }
@@ -1164,16 +1227,64 @@ jobs:
                   rootContainer.addView(bottom)
               }
 
+              private fun updateShiftUi(theme: ThemePalette) {
+                  val isShifted = shiftState != ShiftState.OFF
+                  shiftButtonRef?.apply {
+                      text = when (shiftState) {
+                          ShiftState.CAPS -> "⇪"
+                          ShiftState.ONCE -> "⇧"
+                          ShiftState.OFF -> "↑"
+                      }
+                      background = roundedRect(if (isShifted) theme.accent else theme.fnKeyBg, theme.border, 5f)
+                      setTextColor(parsedColor(if (isShifted) "#FFFFFF" else theme.fnKeyText))
+                  }
+                  for (b in keyBindings) {
+                      b.main.text = if (isShifted) b.def.shift else b.def.normal
+                      if (b.hasHint) {
+                          b.main.setPadding(0, if (isShifted) 0 else dp(6), 0, 0)
+                          b.sub?.visibility = if (isShifted) View.GONE else View.VISIBLE
+                      }
+                  }
+              }
+
+              private fun ensureSuggestionViews(theme: ThemePalette, count: Int) {
+                  if (suggestionViews.size == count) return
+                  suggestionRow.removeAllViews()
+                  suggestionViews.clear()
+                  suggestionSeps.clear()
+                  for (idx in 0 until count) {
+                      if (idx > 0) {
+                          val sep = View(this).apply { setBackgroundColor(parsedColor(theme.border)) }
+                          suggestionRow.addView(sep, LinearLayout.LayoutParams(dp(1), dp(20)))
+                          suggestionSeps.add(sep)
+                      }
+                      val tv = TextView(this).apply {
+                          gravity = Gravity.CENTER
+                          maxLines = 1
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                          setTextColor(parsedColor(theme.keyText))
+                          setOnClickListener {
+                              val w = text?.toString() ?: ""
+                              if (w.isNotEmpty()) {
+                                  vibrate()
+                                  pickSuggestion(w)
+                              }
+                          }
+                      }
+                      suggestionRow.addView(tv, LinearLayout.LayoutParams(0, dp(38), 1f))
+                      suggestionViews.add(tv)
+                  }
+              }
+
               private fun updateSuggestionBar() {
                   if (!::suggestionRow.isInitialized) return
                   val theme = activeTheme()
-                  suggestionRow.removeAllViews()
 
                   val words = when {
                       mode == Mode.PHONETIC -> PhoneticEngine.suggestBangla(composing.toString())
                       mode == Mode.ENGLISH -> {
                           val before = currentInputConnection?.getTextBeforeCursor(20, 0)?.toString() ?: ""
-                          val lastWord = Regex("[A-Za-z]+$").find(before)?.value ?: ""
+                          val lastWord = trailingWordRegex.find(before)?.value ?: ""
                           PhoneticEngine.suggestEnglish(lastWord)
                       }
                       else -> listOf("কি", "আচ্ছা", "তোমার")
@@ -1182,39 +1293,27 @@ jobs:
                   if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
                       composingChip.text = composing.toString()
                       composingChip.visibility = View.VISIBLE
-                  } else {
+                  } else if (composingChip.visibility != View.GONE) {
                       composingChip.visibility = View.GONE
                   }
 
-                  words.forEachIndexed { idx, word ->
-                      if (idx > 0) {
-                          val sep = View(this).apply { setBackgroundColor(Color.parseColor(theme.border)) }
-                          suggestionRow.addView(sep, LinearLayout.LayoutParams(dp(1), dp(20)))
-                      }
-                      val tv = TextView(this).apply {
-                          text = word
-                          gravity = Gravity.CENTER
-                          maxLines = 1
-                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                          setTextColor(Color.parseColor(theme.keyText))
-                          setOnClickListener {
-                              vibrate()
-                              pickSuggestion(word)
-                          }
-                      }
-                      suggestionRow.addView(tv, LinearLayout.LayoutParams(0, dp(38), 1f))
+                  if (words == lastSuggestionWords && suggestionViews.size == words.size) return
+                  lastSuggestionWords = words
+                  ensureSuggestionViews(theme, words.size)
+                  for (i in words.indices) {
+                      suggestionViews[i].text = words[i]
                   }
               }
 
               private fun pickSuggestion(word: String) {
                   val ic = currentInputConnection ?: return
-                  val suffix = if (KeyboardPrefs.isAutoSpace(this)) " " else ""
+                  val suffix = if (cachedAutoSpace) " " else ""
                   if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
                       ic.commitText(word + suffix, 1)
                       composing.clear()
                   } else if (mode == Mode.ENGLISH) {
                       val before = ic.getTextBeforeCursor(20, 0)?.toString() ?: ""
-                      val lastWord = Regex("[A-Za-z]+$").find(before)?.value ?: ""
+                      val lastWord = trailingWordRegex.find(before)?.value ?: ""
                       if (lastWord.isNotEmpty()) {
                           ic.deleteSurroundingText(lastWord.length, 0)
                       }
@@ -1306,7 +1405,7 @@ jobs:
                   activeEmojis.chunked(6).forEach { chunk ->
                       val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                       chunk.forEach { em ->
-                          val b = makeSimpleKey(em, theme.surface, theme.keyText, theme.surface, 44, 24f) {
+                          val b = makeSimpleKey(em, theme.surface, theme.keyText, theme.surface, 44, 24f, instant = false) {
                               vibrate()
                               commitComposing()
                               currentInputConnection?.commitText(em, 1)
@@ -1342,7 +1441,7 @@ jobs:
                   }
                   if (shiftState == ShiftState.ONCE) {
                       shiftState = ShiftState.OFF
-                      rebuildKeyboard()
+                      updateShiftUi(activeTheme())
                   }
               }
 
@@ -1386,35 +1485,108 @@ jobs:
                   val frame = FrameLayout(this).apply {
                       background = roundedRect(bgHex, borderHex, 5f)
                       isClickable = true
-                      isFocusable = true
                   }
+                  val hasHint = def.hint.isNotEmpty()
                   val main = TextView(this).apply {
                       text = label
                       gravity = Gravity.CENTER
                       setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-                      setTextColor(Color.parseColor(textHex))
-                      if (def.hint.isNotEmpty() && !isShifted) setPadding(0, dp(6), 0, 0)
+                      setTextColor(parsedColor(textHex))
+                      if (hasHint && !isShifted) setPadding(0, dp(6), 0, 0)
                   }
                   frame.addView(main, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(heightDp)))
 
-                  if (def.hint.isNotEmpty() && !isShifted) {
-                      val sub = TextView(this).apply {
+                  var subView: TextView? = null
+                  if (hasHint) {
+                      subView = TextView(this).apply {
                           text = def.hint
                           setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                          setTextColor(Color.parseColor(hintHex))
+                          setTextColor(parsedColor(hintHex))
                           setPadding(0, dp(3), dp(4), 0)
+                          visibility = if (isShifted) View.GONE else View.VISIBLE
                       }
-                      frame.addView(sub, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+                      frame.addView(subView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
                   }
 
-                  frame.setOnClickListener {
-                      showKeyPreview(frame, label, theme)
-                      typeText(label)
+                  if (symbolPage == 0 && heightDp >= 44) {
+                      keyBindings.add(KeyBinding(def, main, subView, hasHint))
                   }
-                  if (def.alts.isNotEmpty()) {
-                      frame.setOnLongClickListener {
-                          showAltPicker(frame, def.alts, theme)
-                          true
+
+                  val lowerNormal = def.normal.lowercase()
+                  val editShortcut = if (symbolPage == 0 && (mode == Mode.ENGLISH || mode == Mode.PHONETIC)) {
+                      when (lowerNormal) {
+                          "x" -> android.R.id.cut to "কাট"
+                          "c" -> android.R.id.copy to "কপি"
+                          "v" -> android.R.id.paste to "পেস্ট"
+                          else -> null
+                      }
+                  } else null
+
+                  val longPressAlts = if (def.alts.isNotEmpty()) def.alts
+                      else if (def.shift != def.normal) listOf(def.shift)
+                      else emptyList()
+
+                  val hasLongPress = editShortcut != null || longPressAlts.isNotEmpty()
+                  var longTriggered = false
+                  var longRunnable: Runnable? = null
+
+                  frame.setOnTouchListener { v, event ->
+                      when (event.actionMasked) {
+                          MotionEvent.ACTION_DOWN -> {
+                              v.scaleX = 0.96f
+                              v.scaleY = 0.96f
+                              v.alpha = 0.78f
+                              longTriggered = false
+                              val activeText = if (shiftState != ShiftState.OFF) def.shift else def.normal
+                              if (!hasLongPress) {
+                                  // Zero-latency type directly on finger down
+                                  showKeyPreview(v, activeText, theme)
+                                  typeText(activeText)
+                              } else {
+                                  val r = Runnable {
+                                      longTriggered = true
+                                      if (editShortcut != null) {
+                                          vibrate()
+                                          commitComposing()
+                                          val (actionId, popupLabel) = editShortcut
+                                          showKeyPreview(v, popupLabel, theme)
+                                          currentInputConnection?.performContextMenuAction(actionId)
+                                      } else if (longPressAlts.size == 1) {
+                                          val alt = longPressAlts[0]
+                                          showKeyPreview(v, alt, theme)
+                                          typeText(alt)
+                                      } else {
+                                          vibrate()
+                                          showAltPicker(v, longPressAlts, theme)
+                                      }
+                                  }
+                                  longRunnable = r
+                                  handler.postDelayed(r, if (editShortcut != null) 280L else 260L)
+                              }
+                              true
+                          }
+                          MotionEvent.ACTION_UP -> {
+                              v.scaleX = 1f
+                              v.scaleY = 1f
+                              v.alpha = 1f
+                              longRunnable?.let { handler.removeCallbacks(it) }
+                              longRunnable = null
+                              if (hasLongPress && !longTriggered) {
+                                  val activeText = if (shiftState != ShiftState.OFF) def.shift else def.normal
+                                  showKeyPreview(v, activeText, theme)
+                                  typeText(activeText)
+                              }
+                              true
+                          }
+                          MotionEvent.ACTION_CANCEL -> {
+                              v.scaleX = 1f
+                              v.scaleY = 1f
+                              v.alpha = 1f
+                              longRunnable?.let { handler.removeCallbacks(it) }
+                              longRunnable = null
+                              true
+                          }
+                          else -> false
                       }
                   }
                   return frame
@@ -1427,16 +1599,38 @@ jobs:
                   borderHex: String,
                   heightDp: Int,
                   textSp: Float,
+                  instant: Boolean = true,
                   onClick: () -> Unit
               ): TextView {
                   return TextView(this).apply {
                       text = label
                       gravity = Gravity.CENTER
                       setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-                      setTextColor(Color.parseColor(textHex))
+                      setTextColor(parsedColor(textHex))
                       background = roundedRect(bgHex, borderHex, 5f)
                       minHeight = dp(heightDp)
-                      setOnClickListener { onClick() }
+                      if (instant) {
+                          setOnTouchListener { v, event ->
+                              when (event.actionMasked) {
+                                  MotionEvent.ACTION_DOWN -> {
+                                      v.scaleX = 0.96f
+                                      v.scaleY = 0.96f
+                                      v.alpha = 0.78f
+                                      onClick()
+                                      true
+                                  }
+                                  MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                      v.scaleX = 1f
+                                      v.scaleY = 1f
+                                      v.alpha = 1f
+                                      true
+                                  }
+                                  else -> false
+                              }
+                          }
+                      } else {
+                          setOnClickListener { onClick() }
+                      }
                   }
               }
 
@@ -1467,45 +1661,56 @@ jobs:
 
               private fun makeSpacebarView(label: String, theme: ThemePalette, heightDp: Int): TextView {
                   var downX = 0f
-                  var movedCursor = false
+                  var switched = false
                   return TextView(this).apply {
                       text = label
                       gravity = Gravity.CENTER
                       setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                       setTextColor(Color.parseColor(theme.keyText))
                       minHeight = dp(heightDp)
-                      setOnTouchListener { _, event ->
-                          when (event.action) {
+                      setOnTouchListener { v, event ->
+                          val threshold = dp(10).toFloat()
+                          when (event.actionMasked) {
                               MotionEvent.ACTION_DOWN -> {
+                                  v.parent?.requestDisallowInterceptTouchEvent(true)
                                   downX = event.rawX
-                                  movedCursor = false
+                                  switched = false
                                   true
                               }
                               MotionEvent.ACTION_MOVE -> {
-                                  val delta = event.rawX - downX
-                                  val step = dp(20).toFloat()
-                                  if (kotlin.math.abs(delta) >= step) {
-                                      val keyCode = if (delta > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
-                                      currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-                                      currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-                                      downX = event.rawX
-                                      movedCursor = true
+                                  if (!switched) {
+                                      val delta = event.rawX - downX
+                                      v.translationX = delta.coerceIn(-dp(22).toFloat(), dp(22).toFloat())
+                                      if (kotlin.math.abs(delta) >= threshold) {
+                                          switched = true
+                                          v.translationX = 0f
+                                          toggleBanglaEnglish()
+                                      }
                                   }
                                   true
                               }
                               MotionEvent.ACTION_UP -> {
-                                  if (!movedCursor) {
-                                      vibrate()
-                                      if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
-                                          val top = PhoneticEngine.suggestBangla(composing.toString()).firstOrNull()
-                                              ?: PhoneticEngine.transliterate(composing.toString())
-                                          currentInputConnection?.commitText("$top ", 1)
-                                          composing.clear()
-                                          updateSuggestionBar()
+                                  v.translationX = 0f
+                                  if (!switched) {
+                                      if (kotlin.math.abs(event.rawX - downX) >= threshold) {
+                                          toggleBanglaEnglish()
                                       } else {
-                                          currentInputConnection?.commitText(" ", 1)
+                                          vibrate()
+                                          if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+                                              val top = PhoneticEngine.suggestBangla(composing.toString()).firstOrNull()
+                                                  ?: PhoneticEngine.transliterate(composing.toString())
+                                              currentInputConnection?.commitText("$top ", 1)
+                                              composing.clear()
+                                              updateSuggestionBar()
+                                          } else {
+                                              currentInputConnection?.commitText(" ", 1)
+                                          }
                                       }
                                   }
+                                  true
+                              }
+                              MotionEvent.ACTION_CANCEL -> {
+                                  v.translationX = 0f
                                   true
                               }
                               else -> false
@@ -1526,23 +1731,44 @@ jobs:
               }
 
               private fun showKeyPreview(anchor: View, label: String, theme: ThemePalette) {
-                  if (!KeyboardPrefs.isPopupEnabled(this)) return
-                  previewPopup?.dismiss()
-                  val tv = TextView(this).apply {
-                      text = label
-                      gravity = Gravity.CENTER
-                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                      setTextColor(Color.parseColor(theme.popupText))
-                      background = roundedRect(theme.popupBg, theme.border, 8f)
+                  if (!cachedPopup) return
+                  handler.removeCallbacks(dismissPreviewRunnable)
+                  val isWord = label.length > 2
+                  val w = if (isWord) dp(74) else dp(44)
+                  val h = if (isWord) dp(38) else dp(48)
+                  val popup = previewPopup ?: run {
+                      val bg = roundedRect(theme.popupBg, theme.border, 8f)
+                      val tv = TextView(this).apply {
+                          gravity = Gravity.CENTER
+                          background = bg
+                      }
+                      previewBgDrawable = bg
+                      previewTextView = tv
+                      PopupWindow(tv, w, h, false).apply {
+                          isTouchable = false
+                          elevation = dp(6).toFloat()
+                      }.also { previewPopup = it }
                   }
-                  val w = dp(44)
-                  val h = dp(48)
-                  previewPopup = PopupWindow(tv, w, h, false).apply {
-                      isTouchable = false
-                      elevation = dp(6).toFloat()
-                      showAsDropDown(anchor, (anchor.width - w) / 2, -(anchor.height + h + dp(4)))
+                  val tv = previewTextView ?: return
+                  previewBgDrawable?.setColor(parsedColor(theme.popupBg))
+                  previewBgDrawable?.setStroke(dp(1), parsedColor(theme.border))
+                  tv.text = label
+                  tv.setTextColor(parsedColor(theme.popupText))
+                  if (previewLastIsWord != isWord) {
+                      previewLastIsWord = isWord
+                      tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isWord) 14f else 24f)
+                      if (isWord) tv.setPadding(dp(12), 0, dp(12), 0) else tv.setPadding(0, 0, 0, 0)
+                      popup.width = w
+                      popup.height = h
                   }
-                  handler.postDelayed({ previewPopup?.dismiss() }, 180)
+                  val xOff = (anchor.width - w) / 2
+                  val yOff = -(anchor.height + h + dp(4))
+                  if (popup.isShowing) {
+                      popup.update(anchor, xOff, yOff, w, h)
+                  } else {
+                      popup.showAsDropDown(anchor, xOff, yOff)
+                  }
+                  handler.postDelayed(dismissPreviewRunnable, if (isWord) 360 else 110)
               }
 
               private fun showAltPicker(anchor: View, alts: List<String>, theme: ThemePalette) {
@@ -1557,7 +1783,7 @@ jobs:
                           text = alt
                           gravity = Gravity.CENTER
                           setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                          setTextColor(Color.parseColor(theme.popupText))
+                          setTextColor(parsedColor(theme.popupText))
                           setPadding(dp(10), dp(6), dp(10), dp(6))
                           setOnClickListener {
                               altPopup?.dismiss()
@@ -1575,6 +1801,7 @@ jobs:
               }
 
               private fun dismissPopups() {
+                  handler.removeCallbacks(dismissPreviewRunnable)
                   previewPopup?.dismiss()
                   altPopup?.dismiss()
               }
@@ -1584,11 +1811,11 @@ jobs:
                   val r = object : Runnable {
                       override fun run() {
                           handleBackspace()
-                          handler.postDelayed(this, 65)
+                          handler.postDelayed(this, 42)
                       }
                   }
                   backspaceRepeater = r
-                  handler.postDelayed(r, 380)
+                  handler.postDelayed(r, 260)
               }
 
               private fun stopBackspaceRepeat() {
@@ -1598,26 +1825,21 @@ jobs:
 
               private fun roundedRect(colorHex: String, borderHex: String, radiusDp: Float): GradientDrawable {
                   return GradientDrawable().apply {
-                      setColor(Color.parseColor(colorHex))
-                      setStroke(dp(1), Color.parseColor(borderHex))
+                      setColor(parsedColor(colorHex))
+                      setStroke(dp(1), parsedColor(borderHex))
                       cornerRadius = dp(radiusDp)
                   }
               }
 
               private fun vibrate() {
-                  if (!KeyboardPrefs.isHapticsEnabled(this)) return
-                  val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                      (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-                  } else {
-                      @Suppress("DEPRECATION")
-                      getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                  }
-                  vibrator ?: return
+                  if (!cachedHaptics) return
+                  val vib = vibrator ?: return
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+                      val eff = clickEffect ?: VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK).also { clickEffect = it }
+                      vib.vibrate(eff)
                   } else {
                       @Suppress("DEPRECATION")
-                      vibrator.vibrate(14)
+                      vib.vibrate(8)
                   }
               }
 
