@@ -1,0 +1,1882 @@
+name: Build Bangla-Keyboard APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Android project
+        shell: bash
+        run: |
+          if [ -f "app/build.gradle.kts" ]; then
+            echo "Using existing Android project in repository root."
+            BUILD_DIR="."
+          else
+            BUILD_DIR="android-build"
+            rm -rf "$BUILD_DIR"
+            mkdir -p "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard" \
+              "$BUILD_DIR/app/src/main/res/xml" \
+              "$BUILD_DIR/app/src/main/res/values" \
+              "$BUILD_DIR/app/src/main/res/drawable" \
+              "$BUILD_DIR/app/src/main/res/mipmap-anydpi" \
+              "$BUILD_DIR/app/src/main/res/mipmap-anydpi-v26"
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/settings.gradle.kts"
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "BanglaKeyboard"
+          include(":app")
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/build.gradle.kts"
+          plugins {
+              id("com.android.application") version "8.7.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/gradle.properties"
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/build.gradle.kts"
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.bornomala.keyboard"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.bornomala.keyboard"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          BORNOMALA_EOF
+            : > "$BUILD_DIR/app/proguard-rules.pro"
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/AndroidManifest.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.VIBRATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.BornoMala">
+
+                  <activity
+                      android:name=".SettingsActivity"
+                      android:exported="true"
+                      android:label="@string/app_name"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".BornoMalaIME"
+                      android:exported="true"
+                      android:label="@string/ime_name"
+                      android:permission="android.permission.BIND_INPUT_METHOD">
+                      <intent-filter>
+                          <action android:name="android.view.InputMethod" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.view.im"
+                          android:resource="@xml/method" />
+                  </service>
+              </application>
+          </manifest>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/xml/method.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <input-method xmlns:android="http://schemas.android.com/apk/res/android"
+              android:settingsActivity="com.bornomala.keyboard.SettingsActivity"
+              android:supportsSwitchingToNextInputMethod="true">
+
+              <subtype
+                  android:label="বাংলা (জাতীয়)"
+                  android:imeSubtypeLocale="bn_BD"
+                  android:imeSubtypeMode="keyboard"
+                  android:languageTag="bn-BD" />
+
+              <subtype
+                  android:label="বাংলা (ফনেটিক)"
+                  android:imeSubtypeLocale="bn_BD"
+                  android:imeSubtypeMode="keyboard"
+                  android:languageTag="bn-BD" />
+
+              <subtype
+                  android:label="বাংলা (প্রভাত)"
+                  android:imeSubtypeLocale="bn_BD"
+                  android:imeSubtypeMode="keyboard"
+                  android:languageTag="bn-BD" />
+
+              <subtype
+                  android:label="English (US)"
+                  android:imeSubtypeLocale="en_US"
+                  android:imeSubtypeMode="keyboard"
+                  android:languageTag="en-US" />
+          </input-method>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/values/strings.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">বর্ণমালা কিবোর্ড</string>
+              <string name="ime_name">বর্ণমালা বাংলা ও ইংলিশ কিবোর্ড</string>
+          </resources>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/values/themes.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.BornoMala" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">#066F61</item>
+                  <item name="colorPrimaryVariant">#05584D</item>
+                  <item name="colorSecondary">#14B8A6</item>
+                  <item name="android:statusBarColor">#066F61</item>
+              </style>
+          </resources>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/drawable/ic_launcher_background.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#066F61"
+                  android:pathData="M0,0h108v108h-108z" />
+          </vector>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/drawable/ic_launcher_foreground.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <!-- Keyboard body -->
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M24,34h60c3.31,0 6,2.69 6,6v28c0,3.31 -2.69,6 -6,6H24c-3.31,0 -6,-2.69 -6,-6V40C18,36.69 20.69,34 24,34z" />
+              <!-- Row 1 keys -->
+              <path android:fillColor="#066F61" android:pathData="M24,41h7v6h-7z" />
+              <path android:fillColor="#066F61" android:pathData="M34,41h7v6h-7z" />
+              <path android:fillColor="#066F61" android:pathData="M44,41h7v6h-7z" />
+              <path android:fillColor="#066F61" android:pathData="M54,41h7v6h-7z" />
+              <path android:fillColor="#066F61" android:pathData="M64,41h7v6h-7z" />
+              <path android:fillColor="#066F61" android:pathData="M74,41h10v6h-10z" />
+              <!-- Row 2 keys -->
+              <path android:fillColor="#0F766E" android:pathData="M24,51h10v6h-10z" />
+              <path android:fillColor="#0F766E" android:pathData="M37,51h7v6h-7z" />
+              <path android:fillColor="#0F766E" android:pathData="M47,51h7v6h-7z" />
+              <path android:fillColor="#0F766E" android:pathData="M57,51h7v6h-7z" />
+              <path android:fillColor="#0F766E" android:pathData="M67,51h7v6h-7z" />
+              <path android:fillColor="#0F766E" android:pathData="M77,51h7v6h-7z" />
+              <!-- Spacebar -->
+              <path android:fillColor="#066F61" android:pathData="M24,61h14v6h-14z" />
+              <path android:fillColor="#0D9488" android:pathData="M41,61h26v6h-26z" />
+              <path android:fillColor="#066F61" android:pathData="M70,61h14v6h-14z" />
+          </vector>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/mipmap-anydpi/ic_launcher.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_background" />
+              <item android:drawable="@drawable/ic_launcher_foreground" />
+          </layer-list>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard/PhoneticEngine.kt"
+          package com.bornomala.keyboard
+
+          object PhoneticEngine {
+              private val bnDict = linkedMapOf(
+                  "ami" to listOf("আমি", "আমী"),
+                  "amra" to listOf("আমরা"),
+                  "amar" to listOf("আমার", "অমর"),
+                  "amader" to listOf("আমাদের"),
+                  "tumi" to listOf("তুমি"),
+                  "tomar" to listOf("তোমার"),
+                  "tomra" to listOf("তোমরা"),
+                  "apni" to listOf("আপনি"),
+                  "apnar" to listOf("আপনার"),
+                  "apnara" to listOf("আপনারা"),
+                  "se" to listOf("সে", "যে"),
+                  "tar" to listOf("তার", "তারা"),
+                  "tader" to listOf("তাদের"),
+                  "eta" to listOf("এটা", "এটি"),
+                  "ota" to listOf("ওটা"),
+                  "bangla" to listOf("বাংলা", "বাঙলা"),
+                  "bangladesh" to listOf("বাংলাদেশ"),
+                  "bangladesher" to listOf("বাংলাদেশের"),
+                  "desh" to listOf("দেশ"),
+                  "bhasha" to listOf("ভাষা"),
+                  "kotha" to listOf("কথা"),
+                  "kemon" to listOf("কেমন"),
+                  "aso" to listOf("আছো", "আসো"),
+                  "acho" to listOf("আছো"),
+                  "achi" to listOf("আছি"),
+                  "achhi" to listOf("আছি"),
+                  "achen" to listOf("আছেন"),
+                  "ache" to listOf("আছে"),
+                  "ase" to listOf("আছে", "আসে"),
+                  "chilo" to listOf("ছিলো", "ছিল"),
+                  "hobe" to listOf("হবে"),
+                  "hoy" to listOf("হয়"),
+                  "holo" to listOf("হলো", "হল"),
+                  "hocche" to listOf("হচ্ছে"),
+                  "korbo" to listOf("করবো"),
+                  "koro" to listOf("করো"),
+                  "kori" to listOf("করি"),
+                  "korte" to listOf("করতে"),
+                  "korchi" to listOf("করছি"),
+                  "korechi" to listOf("করেছি"),
+                  "kore" to listOf("করে"),
+                  "korben" to listOf("করবেন"),
+                  "bhalo" to listOf("ভালো", "ভাল"),
+                  "valo" to listOf("ভালো", "ভাল"),
+                  "bhalobashi" to listOf("ভালোবাসি"),
+                  "valobashi" to listOf("ভালোবাসি"),
+                  "valobasha" to listOf("ভালোবাসা"),
+                  "kharap" to listOf("খারাপ"),
+                  "sundor" to listOf("সুন্দর"),
+                  "shundor" to listOf("সুন্দর"),
+                  "khub" to listOf("খুব"),
+                  "onek" to listOf("অনেক"),
+                  "beshi" to listOf("বেশি"),
+                  "kom" to listOf("কম"),
+                  "thik" to listOf("ঠিক"),
+                  "thak" to listOf("থাক"),
+                  "thaki" to listOf("থাকি"),
+                  "dhonnobad" to listOf("ধন্যবাদ"),
+                  "assalamu" to listOf("আসসালামু"),
+                  "alaikum" to listOf("আলাইকুম"),
+                  "salam" to listOf("সালাম"),
+                  "nomoshkar" to listOf("নমস্কার"),
+                  "shubho" to listOf("শুভ"),
+                  "shuvo" to listOf("শুভ"),
+                  "shokal" to listOf("সকাল"),
+                  "dupur" to listOf("দুপুর"),
+                  "bikal" to listOf("বিকাল"),
+                  "shondha" to listOf("সন্ধ্যা"),
+                  "rat" to listOf("রাত"),
+                  "aj" to listOf("আজ"),
+                  "ajke" to listOf("আজকে"),
+                  "kal" to listOf("কাল"),
+                  "din" to listOf("দিন"),
+                  "somoy" to listOf("সময়"),
+                  "shomoy" to listOf("সময়"),
+                  "ekhon" to listOf("এখন"),
+                  "tokhon" to listOf("তখন"),
+                  "kokhon" to listOf("কখন"),
+                  "ki" to listOf("কি", "কী"),
+                  "keno" to listOf("কেন"),
+                  "kobe" to listOf("কবে"),
+                  "kothay" to listOf("কোথায়"),
+                  "ke" to listOf("কে"),
+                  "kivabe" to listOf("কিভাবে", "কীভাবে"),
+                  "koto" to listOf("কত"),
+                  "kon" to listOf("কোন", "কোণ"),
+                  "kichu" to listOf("কিছু"),
+                  "kisu" to listOf("কিছু"),
+                  "shob" to listOf("সব"),
+                  "sob" to listOf("সব"),
+                  "shobai" to listOf("সবাই"),
+                  "sobai" to listOf("সবাই"),
+                  "ar" to listOf("আর"),
+                  "ebong" to listOf("এবং"),
+                  "kintu" to listOf("কিন্তু"),
+                  "tobe" to listOf("তবে"),
+                  "tai" to listOf("তাই"),
+                  "na" to listOf("না"),
+                  "haa" to listOf("হ্যাঁ"),
+                  "hya" to listOf("হ্যাঁ"),
+                  "ji" to listOf("জ্বি", "জি"),
+                  "bhai" to listOf("ভাই"),
+                  "vai" to listOf("ভাই"),
+                  "apu" to listOf("আপু"),
+                  "baba" to listOf("বাবা"),
+                  "ma" to listOf("মা"),
+                  "bon" to listOf("বোন"),
+                  "bondhu" to listOf("বন্ধু"),
+                  "bari" to listOf("বাড়ি"),
+                  "basha" to listOf("বাসা"),
+                  "dhaka" to listOf("ঢাকা"),
+                  "chottogram" to listOf("চট্টগ্রাম"),
+                  "sylhet" to listOf("সিলেট"),
+                  "rajshahi" to listOf("রাজশাহী"),
+                  "khulna" to listOf("খুলনা"),
+                  "khabar" to listOf("খাবার"),
+                  "khabo" to listOf("খাবো"),
+                  "pani" to listOf("পানি"),
+                  "bhat" to listOf("ভাত"),
+                  "cha" to listOf("চা"),
+                  "jai" to listOf("যাই"),
+                  "jabo" to listOf("যাবো"),
+                  "jacchi" to listOf("যাচ্ছি"),
+                  "asho" to listOf("আসো"),
+                  "ashbo" to listOf("আসবো"),
+                  "dekhi" to listOf("দেখি"),
+                  "dekho" to listOf("দেখো"),
+                  "jani" to listOf("জানি"),
+                  "jano" to listOf("জানো"),
+                  "pari" to listOf("পারি"),
+                  "parbo" to listOf("পারবো"),
+                  "chai" to listOf("চাই"),
+                  "dao" to listOf("দাও"),
+                  "dibo" to listOf("দিবো"),
+                  "diye" to listOf("দিয়ে"),
+                  "bolo" to listOf("বলো"),
+                  "likhbo" to listOf("লিখবো"),
+                  "likhchi" to listOf("লিখছি"),
+                  "likhi" to listOf("লিখি"),
+                  "kaj" to listOf("কাজ"),
+                  "taka" to listOf("টাকা"),
+                  "boi" to listOf("বই"),
+                  "chobi" to listOf("ছবি"),
+                  "allah" to listOf("আল্লাহ"),
+                  "inshallah" to listOf("ইনশাআল্লাহ"),
+                  "mashallah" to listOf("মাশাআল্লাহ"),
+                  "alhamdulillah" to listOf("আলহামদুলিল্লাহ"),
+                  "dua" to listOf("দোয়া"),
+                  "sorry" to listOf("দুঃখিত", "সরি"),
+                  "android" to listOf("অ্যান্ড্রয়েড"),
+                  "keyboard" to listOf("কিবোর্ড"),
+                  "phone" to listOf("ফোন"),
+                  "mobile" to listOf("মোবাইল"),
+                  "app" to listOf("অ্যাপ"),
+                  "message" to listOf("মেসেজ"),
+                  "theme" to listOf("থিম"),
+                  "copy" to listOf("কপি"),
+                  "paste" to listOf("পেস্ট"),
+                  "settings" to listOf("সেটিংস")
+              )
+
+              private val enWords = listOf(
+                  "the", "and", "you", "that", "this", "with", "have", "from", "they", "would",
+                  "there", "their", "what", "about", "which", "when", "make", "like", "time", "just",
+                  "know", "take", "people", "into", "your", "good", "some", "could", "them", "other",
+                  "look", "only", "come", "think", "also", "back", "after", "work", "first", "well",
+                  "want", "because", "give", "most", "very", "hello", "thanks", "thank", "please", "sorry",
+                  "today", "tomorrow", "morning", "night", "evening", "bangla", "bangladesh", "dhaka",
+                  "android", "keyboard", "english", "language", "message", "phone", "mobile", "settings",
+                  "theme", "clipboard", "offline", "copy", "paste", "share", "save", "send", "call",
+                  "friend", "family", "home", "office", "school", "great", "awesome", "nice", "happy",
+                  "love", "help", "right", "okay", "sure", "ready", "working", "coming", "going", "later"
+              )
+
+              private val vowels = mapOf(
+                  "oo" to ("উ" to "ু"), "ee" to ("ঈ" to "ী"), "aa" to ("আ" to "া"),
+                  "oi" to ("ঐ" to "ৈ"), "OI" to ("ঐ" to "ৈ"),
+                  "ou" to ("ঔ" to "ৌ"), "OU" to ("ঔ" to "ৌ"),
+                  "au" to ("ঔ" to "ৌ"), "ai" to ("ঐ" to "ৈ"),
+                  "ri" to ("ঋ" to "ৃ"),
+                  "a" to ("আ" to "া"), "A" to ("আ" to "া"),
+                  "i" to ("ই" to "ি"), "I" to ("ঈ" to "ী"),
+                  "u" to ("উ" to "ু"), "U" to ("ঊ" to "ূ"),
+                  "e" to ("এ" to "ে"), "E" to ("এ" to "ে"),
+                  "o" to ("অ" to ""), "O" to ("ও" to "ো")
+              )
+
+              private val consonants = mapOf(
+                  "ksh" to "ক্ষ", "kh" to "খ", "Kh" to "খ", "gh" to "ঘ", "Gh" to "ঘ",
+                  "ch" to "চ", "Ch" to "ছ", "jh" to "ঝ", "Jh" to "ঝ",
+                  "Th" to "ঠ", "th" to "থ", "Dh" to "ঢ", "dh" to "ধ",
+                  "ph" to "ফ", "Ph" to "ফ", "bh" to "ভ", "Bh" to "ভ",
+                  "Sh" to "ষ", "sh" to "শ", "Rh" to "ঢ়", "rh" to "ড়",
+                  "NG" to "ঞ", "Ng" to "ঙ", "ng" to "ং",
+                  "k" to "ক", "K" to "ক", "g" to "গ", "G" to "গ",
+                  "c" to "চ", "C" to "ছ", "j" to "জ", "J" to "ঝ",
+                  "T" to "ট", "t" to "ত", "D" to "ড", "d" to "দ",
+                  "N" to "ণ", "n" to "ন", "p" to "প", "P" to "ফ",
+                  "f" to "ফ", "F" to "ফ", "b" to "ব", "B" to "ব",
+                  "v" to "ভ", "V" to "ভ", "m" to "ম", "M" to "ম",
+                  "z" to "য", "Z" to "্য", "r" to "র", "R" to "ড়",
+                  "l" to "ল", "L" to "ল", "S" to "শ", "s" to "স",
+                  "h" to "হ", "H" to "ঃ", "y" to "য়", "Y" to "য",
+                  "w" to "ও", "W" to "্ব", "q" to "ক", "Q" to "ক", "x" to "ক্স", "X" to "ক্স"
+              )
+
+              private val digits = mapOf(
+                  '0' to '০', '1' to '১', '2' to '২', '3' to '৩', '4' to '৪',
+                  '5' to '৫', '6' to '৬', '7' to '৭', '8' to '৮', '9' to '৯'
+              )
+
+              private val allTokens = (consonants.keys + vowels.keys).sortedByDescending { it.length }
+
+              fun transliterate(raw: String): String {
+                  if (raw.isEmpty()) return ""
+                  bnDict[raw.lowercase()]?.firstOrNull()?.let { return it }
+
+                  val out = StringBuilder()
+                  var i = 0
+                  var afterConsonant = false
+
+                  while (i < raw.length) {
+                      val ch = raw[i]
+                      when {
+                          ch == '+' -> { out.append('্'); afterConsonant = false; i++; continue }
+                          ch == '^' -> { out.append('ঁ'); afterConsonant = false; i++; continue }
+                          ch == '.' -> { out.append('।'); afterConsonant = false; i++; continue }
+                          digits.containsKey(ch) -> { out.append(digits[ch]); afterConsonant = false; i++; continue }
+                      }
+
+                      val matched = allTokens.firstOrNull { raw.startsWith(it, i) }
+                      if (matched != null) {
+                          val v = vowels[matched]
+                          val c = consonants[matched]
+                          if (v != null) {
+                              val text = when {
+                                  afterConsonant -> v.second
+                                  matched == "o" && i == 0 && raw.length == 1 -> "ও"
+                                  else -> v.first
+                              }
+                              out.append(text)
+                              afterConsonant = false
+                          } else if (c != null) {
+                              out.append(c)
+                              afterConsonant = c !in setOf("ং", "ঃ", "ঁ", "ও")
+                          }
+                          i += matched.length
+                      } else {
+                          out.append(ch)
+                          afterConsonant = false
+                          i++
+                      }
+                  }
+                  return out.toString()
+              }
+
+              fun suggestBangla(buffer: String): List<String> {
+                  if (buffer.isEmpty()) return listOf("কি", "আচ্ছা", "তোমার")
+                  val lower = buffer.lowercase()
+                  val results = LinkedHashSet<String>()
+                  bnDict[lower]?.let { results.addAll(it) }
+                  val auto = transliterate(buffer)
+                  if (auto.isNotEmpty()) results.add(auto)
+                  for ((k, list) in bnDict) {
+                      if (k.startsWith(lower) && k != lower) {
+                          for (w in list) {
+                              results.add(w)
+                              if (results.size >= 4) break
+                          }
+                      }
+                      if (results.size >= 4) break
+                  }
+                  if (results.size < 3) results.add(buffer)
+                  return results.toList().take(3)
+              }
+
+              fun suggestEnglish(word: String): List<String> {
+                  if (word.isEmpty()) return listOf("Hello", "Thanks", "Okay")
+                  val lower = word.lowercase()
+                  val isCap = word[0].isUpperCase()
+                  val out = LinkedHashSet<String>()
+                  out.add(word)
+                  for (candidate in enWords) {
+                      if (candidate.startsWith(lower) && candidate != lower) {
+                          out.add(if (isCap) candidate.replaceFirstChar { it.uppercase() } else candidate)
+                          if (out.size >= 3) break
+                      }
+                  }
+                  return out.toList().take(3)
+              }
+          }
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard/KeyboardLayouts.kt"
+          package com.bornomala.keyboard
+
+          data class KeyDef(
+              val normal: String,
+              val shift: String = normal,
+              val hint: String = "",
+              val alts: List<String> = emptyList()
+          )
+
+          data class ThemePalette(
+              val id: String,
+              val nameBn: String,
+              val isDark: Boolean,
+              val surface: String,
+              val toolbar: String,
+              val border: String,
+              val keyBg: String,
+              val keyPressed: String,
+              val keyText: String,
+              val fnKeyBg: String,
+              val fnKeyText: String,
+              val accent: String,
+              val popupBg: String,
+              val popupText: String,
+              val hintText: String
+          )
+
+          object KeyboardLayouts {
+              val themes = listOf(
+                  ThemePalette(
+                      id = "classic",
+                      nameBn = "ক্লাসিক ডার্ক",
+                      isDark = true,
+                      surface = "#1A1A1A",
+                      toolbar = "#262626",
+                      border = "#383838",
+                      keyBg = "#454545",
+                      keyPressed = "#5E5E5E",
+                      keyText = "#F2F2F2",
+                      fnKeyBg = "#262626",
+                      fnKeyText = "#E5E5E5",
+                      accent = "#066F61",
+                      popupBg = "#5C5C5C",
+                      popupText = "#FFFFFF",
+                      hintText = "#BDBDBD"
+                  ),
+                  ThemePalette(
+                      id = "daylight",
+                      nameBn = "ডেলাইট লাইট",
+                      isDark = false,
+                      surface = "#E9EDF2",
+                      toolbar = "#F4F6F9",
+                      border = "#CBD5E1",
+                      keyBg = "#FFFFFF",
+                      keyPressed = "#E2E8F0",
+                      keyText = "#0F172A",
+                      fnKeyBg = "#D4DCE6",
+                      fnKeyText = "#1E293B",
+                      accent = "#066F61",
+                      popupBg = "#0F172A",
+                      popupText = "#FFFFFF",
+                      hintText = "#64748B"
+                  ),
+                  ThemePalette(
+                      id = "slate",
+                      nameBn = "নাইট স্লেট",
+                      isDark = true,
+                      surface = "#121922",
+                      toolbar = "#161F2A",
+                      border = "#283546",
+                      keyBg = "#222D3B",
+                      keyPressed = "#334357",
+                      keyText = "#F1F5F9",
+                      fnKeyBg = "#1A2430",
+                      fnKeyText = "#CBD5E1",
+                      accent = "#0D9488",
+                      popupBg = "#F1F5F9",
+                      popupText = "#0F172A",
+                      hintText = "#94A3B8"
+                  ),
+                  ThemePalette(
+                      id = "emerald",
+                      nameBn = "পদ্মা সবুজ",
+                      isDark = true,
+                      surface = "#0A211F",
+                      toolbar = "#0D2825",
+                      border = "#15403B",
+                      keyBg = "#143734",
+                      keyPressed = "#1E524D",
+                      keyText = "#F0FDFA",
+                      fnKeyBg = "#0F2C29",
+                      fnKeyText = "#99F6E4",
+                      accent = "#14B8A6",
+                      popupBg = "#F0FDFA",
+                      popupText = "#042F2E",
+                      hintText = "#5EEAD4"
+                  ),
+                  ThemePalette(
+                      id = "paper",
+                      nameBn = "উষ্ণ কাগজ",
+                      isDark = false,
+                      surface = "#E7E1D6",
+                      toolbar = "#F3EFE7",
+                      border = "#CFC7B8",
+                      keyBg = "#FCFAF6",
+                      keyPressed = "#E9E2D5",
+                      keyText = "#1C1917",
+                      fnKeyBg = "#D8D0C3",
+                      fnKeyText = "#292524",
+                      accent = "#0F766E",
+                      popupBg = "#1C1917",
+                      popupText = "#FAFAF9",
+                      hintText = "#78716C"
+                  )
+              )
+
+              fun themeById(id: String): ThemePalette = themes.firstOrNull { it.id == id } ?: themes.first()
+
+              val jatiyaRows = listOf(
+                  listOf(
+                      KeyDef("ঙ", "ং", "ং"), KeyDef("য", "য়", "য়"), KeyDef("ড", "ঢ", "ঢ"), KeyDef("প", "ফ", "ফ"), KeyDef("ট", "ঠ", "ঠ"),
+                      KeyDef("চ", "ছ", "ছ"), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("হ", "ঞ", "ঞ", listOf("ঞ", "ঃ")), KeyDef("গ", "ঘ", "ঘ"), KeyDef("ড়", "ঢ়", "ঢ়")
+                  ),
+                  listOf(
+                      KeyDef("ৃ", "ঋ", "ঋ", listOf("ঋ", "র্")), KeyDef("ু", "উ", "উ", listOf("উ", "ূ", "ঊ")), KeyDef("ি", "ই", "ই", listOf("ই", "ী", "ঈ")),
+                      KeyDef("া", "আ", "আ", listOf("আ", "অ")), KeyDef("্", "্", "", listOf("ৎ", "ঃ", "ঁ", "র্", "ক্ষ", "জ্ঞ", "৳")),
+                      KeyDef("ব", "ভ", "ভ"), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")), KeyDef("দ", "ধ", "ধ")
+                  ),
+                  listOf(
+                      KeyDef("্র", "্য", "্য", listOf("্য", "র্")), KeyDef("ো", "ও", "ও", listOf("ও", "ৌ", "ঔ")), KeyDef("ে", "এ", "এ", listOf("এ", "ৈ", "ঐ")),
+                      KeyDef("র", "ল", "ল"), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঁ")), KeyDef("স", "ষ", "ষ"), KeyDef("ম", "শ", "শ")
+                  )
+              )
+
+              val probhatRows = listOf(
+                  listOf(
+                      KeyDef("দ", "ধ", "ধ"), KeyDef("ূ", "ঊ", "ঊ"), KeyDef("ী", "ঈ", "ঈ"), KeyDef("র", "ড়", "ড়", listOf("ড়", "ঢ়", "র্")), KeyDef("ট", "ঠ", "ঠ"),
+                      KeyDef("এ", "ঐ", "ঐ"), KeyDef("ু", "উ", "উ"), KeyDef("ি", "ই", "ই"), KeyDef("ও", "ঔ", "ঔ"), KeyDef("প", "ফ", "ফ")
+                  ),
+                  listOf(
+                      KeyDef("া", "অ", "অ", listOf("অ", "আ")), KeyDef("স", "ষ", "ষ"), KeyDef("ড", "ঢ", "ঢ"), KeyDef("ত", "থ", "থ", listOf("থ", "ৎ")),
+                      KeyDef("গ", "ঘ", "ঘ"), KeyDef("হ", "ঃ", "ঃ"), KeyDef("জ", "ঝ", "ঝ", listOf("ঝ", "জ্ঞ")), KeyDef("ক", "খ", "খ", listOf("খ", "ক্ষ")), KeyDef("ল", "ং", "ং", listOf("ং", "ঙ"))
+                  ),
+                  listOf(
+                      KeyDef("য়", "য", "য", listOf("য", "্য")), KeyDef("শ", "ঢ়", "ঢ়"), KeyDef("চ", "ছ", "ছ"), KeyDef("আ", "ঋ", "ঋ", listOf("ঋ", "ৃ")),
+                      KeyDef("ব", "ভ", "ভ"), KeyDef("ন", "ণ", "ণ", listOf("ণ", "ঞ", "ঁ")), KeyDef("ম", "্", "্", listOf("্", "্র", "্য", "৳"))
+                  )
+              )
+
+              val phoneticRows = listOf(
+                  listOf(
+                      KeyDef("q", "Q", "ক"), KeyDef("w", "W", "্ব"), KeyDef("e", "E", "এ"), KeyDef("r", "R", "র"), KeyDef("t", "T", "ত/ট"),
+                      KeyDef("y", "Y", "য়"), KeyDef("u", "U", "উ"), KeyDef("i", "I", "ই"), KeyDef("o", "O", "ও/অ"), KeyDef("p", "P", "প")
+                  ),
+                  listOf(
+                      KeyDef("a", "A", "আ"), KeyDef("s", "S", "স/শ"), KeyDef("d", "D", "দ/ড"), KeyDef("f", "F", "ফ"), KeyDef("g", "G", "গ"),
+                      KeyDef("h", "H", "হ"), KeyDef("j", "J", "জ"), KeyDef("k", "K", "ক"), KeyDef("l", "L", "ল")
+                  ),
+                  listOf(
+                      KeyDef("z", "Z", "য"), KeyDef("x", "X", "ক্স"), KeyDef("c", "C", "চ"), KeyDef("v", "V", "ভ"),
+                      KeyDef("b", "B", "ব"), KeyDef("n", "N", "ন"), KeyDef("m", "M", "ম")
+                  )
+              )
+
+              val enRows = listOf(
+                  listOf(
+                      KeyDef("q", "Q", "1", listOf("1")), KeyDef("w", "W", "2", listOf("2")), KeyDef("e", "E", "3", listOf("3")), KeyDef("r", "R", "4", listOf("4")), KeyDef("t", "T", "5", listOf("5")),
+                      KeyDef("y", "Y", "6", listOf("6")), KeyDef("u", "U", "7", listOf("7")), KeyDef("i", "I", "8", listOf("8")), KeyDef("o", "O", "9", listOf("9")), KeyDef("p", "P", "0", listOf("0"))
+                  ),
+                  listOf(
+                      KeyDef("a", "A"), KeyDef("s", "S"), KeyDef("d", "D"), KeyDef("f", "F"), KeyDef("g", "G"),
+                      KeyDef("h", "H"), KeyDef("j", "J"), KeyDef("k", "K"), KeyDef("l", "L")
+                  ),
+                  listOf(
+                      KeyDef("z", "Z"), KeyDef("x", "X"), KeyDef("c", "C"), KeyDef("v", "V"),
+                      KeyDef("b", "B"), KeyDef("n", "N"), KeyDef("m", "M")
+                  )
+              )
+
+              val sym1Bn = listOf(
+                  listOf("১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯", "০"),
+                  listOf("৳", "।", "@", "#", "_", "-", "+", "(", ")"),
+                  listOf("*", "“", "”", ":", ";", "!", "?")
+              )
+
+              val sym1En = listOf(
+                  listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                  listOf("@", "#", "৳", "_", "&", "-", "+", "(", ")"),
+                  listOf("*", "\"", "'", ":", ";", "!", "?")
+              )
+
+              val sym2 = listOf(
+                  listOf("~", "`", "|", "•", "√", "π", "÷", "×", "$", "€"),
+                  listOf("%", "^", "=", "{", "}", "\\", "/", "[", "]"),
+                  listOf("<", ">", "«", "»", "—", "…", "©")
+              )
+
+              val numRowBn = listOf("১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯", "০")
+              val numRowEn = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+
+              val extraStrip = listOf("অ", "ঈ", "ঊ", "ঐ", "ঔ", "ী", "ূ", "ৈ", "ৌ", "র্", "ৎ", "ঃ", "ঁ", "ক্ষ", "জ্ঞ", "৳")
+
+              val karToVowel = mapOf(
+                  "া" to "আ", "ি" to "ই", "ী" to "ঈ", "ু" to "উ", "ূ" to "ঊ",
+                  "ৃ" to "ঋ", "ে" to "এ", "ৈ" to "ঐ", "ো" to "ও", "ৌ" to "ঔ"
+              )
+
+              val defaultSnippets = listOf(
+                  "আসসালামু আলাইকুম, কেমন আছেন?",
+                  "অনেক ধন্যবাদ! খুব উপকার হলো।",
+                  "এখন একটু ব্যস্ত আছি, পরে কল করছি।",
+                  "শুভ সকাল! আজকের দিনটি সুন্দর কাটুক।",
+                  "Thanks for your message! I will reply shortly."
+              )
+
+              val emojiTabs = listOf(
+                  "মুখভঙ্গি" to listOf(
+                      "😀","😃","😄","😁","😆","😅","🤣","😂","🙂","😊",
+                      "😇","🥰","😍","🤩","😘","😎","🤔","😢","😭","😡",
+                      "😴","🥳","🥺","🙏","🤝","🤗","🙄","😬","😋","😜"
+                  ),
+                  "ভালোবাসা" to listOf(
+                      "❤️","🧡","💛","💚","💙","💜","🖤","🤍","💕","💖",
+                      "👍","👎","👌","✌️","🤞","👏","🙌","🤲","💪","👋",
+                      "🔥","✨","⭐","🌟","💯","🎉","💐","🌹","☀️","🌙"
+                  ),
+                  "দৈনন্দিন" to listOf(
+                      "🇧🇩","📱","💻","⌨️","📞","📧","💬","📝","📚","🏠",
+                      "🚗","⏰","📅","💰","🛒","🍚","☕","🍵","⚽","🏏",
+                      "✅","❌","⚠️","➡️","⬅️","⬆️","⬇️","🔗","📌","🎵"
+                  )
+              )
+          }
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard/KeyboardPrefs.kt"
+          package com.bornomala.keyboard
+
+          import android.content.Context
+
+          object KeyboardPrefs {
+              private const val PREF = "bornomala_prefs"
+              private const val KEY_THEME = "theme"
+              private const val KEY_MODE = "default_mode"
+              private const val KEY_NUM_ROW = "number_row"
+              private const val KEY_HAPTICS = "haptics"
+              private const val KEY_POPUP = "popup"
+              private const val KEY_AUTO_SPACE = "auto_space"
+              private const val KEY_HEIGHT = "key_height"
+
+              private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+              fun getThemeId(ctx: Context): String = prefs(ctx).getString(KEY_THEME, "classic") ?: "classic"
+              fun setThemeId(ctx: Context, id: String) { prefs(ctx).edit().putString(KEY_THEME, id).apply() }
+
+              fun getDefaultMode(ctx: Context): String = prefs(ctx).getString(KEY_MODE, "JATIYA") ?: "JATIYA"
+              fun setDefaultMode(ctx: Context, mode: String) { prefs(ctx).edit().putString(KEY_MODE, mode).apply() }
+
+              fun showNumberRow(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_NUM_ROW, false)
+              fun setShowNumberRow(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean(KEY_NUM_ROW, v).apply() }
+
+              fun isHapticsEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_HAPTICS, true)
+              fun setHapticsEnabled(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean(KEY_HAPTICS, v).apply() }
+
+              fun isPopupEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_POPUP, true)
+              fun setPopupEnabled(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean(KEY_POPUP, v).apply() }
+
+              fun isAutoSpace(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_AUTO_SPACE, true)
+              fun setAutoSpace(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean(KEY_AUTO_SPACE, v).apply() }
+
+              fun getKeyHeight(ctx: Context): String = prefs(ctx).getString(KEY_HEIGHT, "normal") ?: "normal"
+              fun setKeyHeight(ctx: Context, h: String) { prefs(ctx).edit().putString(KEY_HEIGHT, h).apply() }
+          }
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard/BornoMalaIME.kt"
+          package com.bornomala.keyboard
+
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
+          import android.inputmethodservice.InputMethodService
+          import android.os.Build
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.VibrationEffect
+          import android.os.Vibrator
+          import android.os.VibratorManager
+          import android.util.TypedValue
+          import android.view.Gravity
+          import android.view.KeyEvent
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.inputmethod.EditorInfo
+          import android.widget.FrameLayout
+          import android.widget.HorizontalScrollView
+          import android.widget.LinearLayout
+          import android.widget.PopupWindow
+          import android.widget.ScrollView
+          import android.widget.TextView
+
+          class BornoMalaIME : InputMethodService() {
+
+              enum class Mode { JATIYA, PROBHAT, PHONETIC, ENGLISH }
+              enum class ShiftState { OFF, ONCE, CAPS }
+
+              private var mode = Mode.JATIYA
+              private var shiftState = ShiftState.OFF
+              private var symbolPage = 0 // 0=letters, 1=sym1, 2=sym2
+              private var showMore = false
+              private var showEmoji = false
+              private var showClipboard = false
+              private var emojiTabIndex = 0
+              private var lastShiftTap = 0L
+              private var actionLabel = "↵"
+
+              private val composing = StringBuilder()
+              private val handler = Handler(Looper.getMainLooper())
+              private var backspaceRepeater: Runnable? = null
+              private var previewPopup: PopupWindow? = null
+              private var altPopup: PopupWindow? = null
+
+              private lateinit var rootContainer: LinearLayout
+              private lateinit var suggestionRow: LinearLayout
+              private lateinit var composingChip: TextView
+
+              override fun onCreateInputView(): View {
+                  loadSavedMode()
+                  rootContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                  }
+                  rebuildKeyboard()
+                  return rootContainer
+              }
+
+              override fun onWindowShown() {
+                  super.onWindowShown()
+                  if (::rootContainer.isInitialized) {
+                      rebuildKeyboard()
+                  }
+              }
+
+              override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+                  super.onStartInput(attribute, restarting)
+                  composing.clear()
+                  val imeAction = (attribute?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
+                  actionLabel = when (imeAction) {
+                      EditorInfo.IME_ACTION_SEARCH -> "🔍"
+                      EditorInfo.IME_ACTION_SEND -> "➤"
+                      EditorInfo.IME_ACTION_GO -> "→"
+                      else -> "↵"
+                  }
+                  if (::rootContainer.isInitialized) {
+                      updateSuggestionBar()
+                  }
+              }
+
+              override fun onFinishInputView(finishingInput: Boolean) {
+                  super.onFinishInputView(finishingInput)
+                  commitComposing()
+                  dismissPopups()
+                  stopBackspaceRepeat()
+              }
+
+              private fun loadSavedMode() {
+                  mode = runCatching { Mode.valueOf(KeyboardPrefs.getDefaultMode(this)) }
+                      .getOrDefault(Mode.JATIYA)
+              }
+
+              private fun activeTheme(): ThemePalette = KeyboardLayouts.themeById(KeyboardPrefs.getThemeId(this))
+
+              private fun keyHeightDp(): Int = when (KeyboardPrefs.getKeyHeight(this)) {
+                  "compact" -> 46
+                  "tall" -> 58
+                  else -> 52
+              }
+
+              private fun cycleMode(dir: Int) {
+                  vibrate()
+                  commitComposing()
+                  symbolPage = 0
+                  shiftState = ShiftState.OFF
+                  showEmoji = false
+                  showClipboard = false
+                  val all = Mode.values()
+                  mode = all[(mode.ordinal + dir + all.size) % all.size]
+                  rebuildKeyboard()
+              }
+
+              private fun rebuildKeyboard() {
+                  if (!::rootContainer.isInitialized) return
+                  dismissPopups()
+                  val theme = activeTheme()
+                  val isBangla = mode != Mode.ENGLISH
+                  val kh = keyHeightDp()
+
+                  rootContainer.removeAllViews()
+                  rootContainer.setBackgroundColor(Color.parseColor(theme.surface))
+                  rootContainer.setPadding(dp(3), 0, dp(3), dp(8))
+
+                  // Top Bar: [📋] [Suggestions] [⋯]
+                  val topBar = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor(theme.toolbar))
+                      setPadding(dp(4), dp(3), dp(4), dp(3))
+                  }
+
+                  val clipBtn = makeFlatIconButton("📋", 38, 16f, theme.fnKeyText) {
+                      vibrate()
+                      showClipboard = !showClipboard
+                      showEmoji = false
+                      rebuildKeyboard()
+                  }
+                  topBar.addView(clipBtn, LinearLayout.LayoutParams(dp(40), dp(38)))
+
+                  composingChip = TextView(this).apply {
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                      setTextColor(Color.parseColor(theme.accent))
+                      setPadding(dp(6), 0, dp(4), 0)
+                      visibility = View.GONE
+                  }
+                  topBar.addView(composingChip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)))
+
+                  suggestionRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER
+                  }
+                  topBar.addView(suggestionRow, LinearLayout.LayoutParams(0, dp(38), 1f))
+
+                  val moreBtn = makeFlatIconButton("⋯", 38, 20f, theme.fnKeyText) {
+                      vibrate()
+                      showMore = !showMore
+                      showEmoji = false
+                      showClipboard = false
+                      rebuildKeyboard()
+                  }
+                  topBar.addView(moreBtn, LinearLayout.LayoutParams(dp(40), dp(38)))
+                  rootContainer.addView(topBar)
+
+                  updateSuggestionBar()
+
+                  // Hairline divider
+                  rootContainer.addView(View(this).apply { setBackgroundColor(Color.parseColor(theme.border)) },
+                      LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+
+                  // Extra conjunct/vowel strip
+                  if (showMore && !showEmoji && !showClipboard) {
+                      val scroller = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+                      val strip = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          setPadding(dp(2), dp(5), dp(2), dp(2))
+                      }
+                      KeyboardLayouts.extraStrip.forEach { ch ->
+                          val b = makeKeyView(KeyDef(ch), theme.fnKeyBg, theme.fnKeyText, theme.hintText, theme.border, 38, 16f, false, theme)
+                          strip.addView(b, LinearLayout.LayoutParams(dp(42), dp(38)).apply { marginEnd = dp(4) })
+                      }
+                      scroller.addView(strip)
+                      rootContainer.addView(scroller)
+                  }
+
+                  // Clipboard drawer
+                  if (showClipboard) {
+                      buildClipboardDrawer(theme)
+                      return
+                  }
+
+                  // Emoji drawer
+                  if (showEmoji) {
+                      buildEmojiDrawer(theme)
+                      return
+                  }
+
+                  // Optional Number Row
+                  if (KeyboardPrefs.showNumberRow(this) && symbolPage == 0) {
+                      val nums = if (isBangla) KeyboardLayouts.numRowBn else KeyboardLayouts.numRowEn
+                      val numRow = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          setPadding(0, dp(5), 0, dp(2))
+                      }
+                      nums.forEach { n ->
+                          val v = makeKeyView(KeyDef(n), theme.keyBg, theme.keyText, theme.hintText, theme.border, 36, 16f, false, theme)
+                          numRow.addView(v, LinearLayout.LayoutParams(0, dp(36), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                      }
+                      rootContainer.addView(numRow)
+                  } else {
+                      rootContainer.addView(View(this), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6)))
+                  }
+
+                  // Active Key Rows
+                  val rows: List<List<KeyDef>> = when (symbolPage) {
+                      1 -> (if (isBangla) KeyboardLayouts.sym1Bn else KeyboardLayouts.sym1En).map { r -> r.map { KeyDef(it) } }
+                      2 -> KeyboardLayouts.sym2.map { r -> r.map { KeyDef(it) } }
+                      else -> when (mode) {
+                          Mode.JATIYA -> KeyboardLayouts.jatiyaRows
+                          Mode.PROBHAT -> KeyboardLayouts.probhatRows
+                          Mode.PHONETIC -> KeyboardLayouts.phoneticRows
+                          Mode.ENGLISH -> KeyboardLayouts.enRows
+                      }
+                  }
+
+                  val isShifted = shiftState != ShiftState.OFF
+                  rows.forEachIndexed { rowIdx, keys ->
+                      val rowLayout = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER
+                          if (rowIdx == 1) setPadding(dp(14), 0, dp(14), dp(6))
+                          else setPadding(0, 0, 0, dp(6))
+                      }
+
+                      if (rowIdx == 2) {
+                          if (symbolPage == 0) {
+                              val shiftBg = if (isShifted) theme.accent else theme.fnKeyBg
+                              val shiftTextColor = if (isShifted) "#FFFFFF" else theme.fnKeyText
+                              val shiftSymbol = when (shiftState) {
+                                  ShiftState.CAPS -> "⇪"
+                                  ShiftState.ONCE -> "⇧"
+                                  ShiftState.OFF -> "↑"
+                              }
+                              val shiftBtn = makeSimpleKey(shiftSymbol, shiftBg, shiftTextColor, theme.border, kh, 20f) {
+                                  vibrate()
+                                  val now = System.currentTimeMillis()
+                                  shiftState = when {
+                                      shiftState == ShiftState.ONCE && now - lastShiftTap < 350 -> ShiftState.CAPS
+                                      shiftState == ShiftState.OFF -> ShiftState.ONCE
+                                      else -> ShiftState.OFF
+                                  }
+                                  lastShiftTap = now
+                                  rebuildKeyboard()
+                              }
+                              rowLayout.addView(shiftBtn, LinearLayout.LayoutParams(0, dp(kh), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                          } else {
+                              val altSymLabel = if (symbolPage == 1) "=\\<" else (if (isBangla) "?১২৩" else "?123")
+                              val altSymBtn = makeSimpleKey(altSymLabel, theme.fnKeyBg, theme.fnKeyText, theme.border, kh, 13f) {
+                                  vibrate()
+                                  symbolPage = if (symbolPage == 1) 2 else 1
+                                  rebuildKeyboard()
+                              }
+                              rowLayout.addView(altSymBtn, LinearLayout.LayoutParams(0, dp(kh), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                          }
+                      }
+
+                      keys.forEach { def ->
+                          val textSize = if (symbolPage == 0 && (mode == Mode.JATIYA || mode == Mode.PROBHAT)) 20f else 18f
+                          val v = makeKeyView(def, theme.keyBg, theme.keyText, theme.hintText, theme.border, kh, textSize, isShifted, theme)
+                          rowLayout.addView(v, LinearLayout.LayoutParams(0, dp(kh), 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                      }
+
+                      if (rowIdx == 2) {
+                          val backBtn = makeBackspaceKey(theme, kh)
+                          rowLayout.addView(backBtn, LinearLayout.LayoutParams(0, dp(kh), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                      }
+                      rootContainer.addView(rowLayout)
+                  }
+
+                  // Bottom Row: [?১২৩] [☺] [,] [◀ জাতীয় ▶] [।] [↵]
+                  val bottom = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER
+                  }
+
+                  val symBtnLabel = if (symbolPage == 0) (if (isBangla) "?১২৩" else "?123") else (if (isBangla) "কখগ" else "ABC")
+                  val symBtn = makeSimpleKey(symBtnLabel, theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 14f) {
+                      vibrate()
+                      symbolPage = if (symbolPage == 0) 1 else 0
+                      rebuildKeyboard()
+                  }
+                  bottom.addView(symBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  val emojiBtn = makeSimpleKey("☺", theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 20f) {
+                      vibrate()
+                      showEmoji = true
+                      rebuildKeyboard()
+                  }
+                  bottom.addView(emojiBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 1.05f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  val commaBtn = makeSimpleKey(",", theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 20f) { typeText(",") }
+                  bottom.addView(commaBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 0.9f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  // Spacebar with ◀ ▶ layout arrows and drag-to-move cursor
+                  val spaceBox = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      background = roundedRect(theme.keyBg, theme.border, 5f)
+                  }
+                  val prevArrow = makeFlatIconButton("◀", kh - 2, 12f, theme.hintText) { cycleMode(-1) }
+                  val spaceLabel = when (mode) {
+                      Mode.JATIYA -> "জাতীয়"
+                      Mode.PROBHAT -> "প্রভাত"
+                      Mode.PHONETIC -> "ফনেটিক"
+                      Mode.ENGLISH -> "English"
+                  }
+                  val spaceMain = makeSpacebarView(spaceLabel, theme, kh - 2)
+                  val nextArrow = makeFlatIconButton("▶", kh - 2, 12f, theme.hintText) { cycleMode(1) }
+                  spaceBox.addView(prevArrow, LinearLayout.LayoutParams(dp(28), dp(kh - 2)))
+                  spaceBox.addView(spaceMain, LinearLayout.LayoutParams(0, dp(kh - 2), 1f))
+                  spaceBox.addView(nextArrow, LinearLayout.LayoutParams(dp(28), dp(kh - 2)))
+                  bottom.addView(spaceBox, LinearLayout.LayoutParams(0, dp(kh - 2), 4.0f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  val dotChar = if (isBangla) "।" else "."
+                  val dotBtn = makeSimpleKey(dotChar, theme.fnKeyBg, theme.fnKeyText, theme.border, kh - 2, 22f) { typeText(dotChar) }
+                  bottom.addView(dotBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 0.9f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  val enterBtn = makeSimpleKey(actionLabel, theme.accent, "#FFFFFF", theme.accent, kh - 2, 20f) {
+                      vibrate()
+                      commitComposing()
+                      val ic = currentInputConnection ?: return@makeSimpleKey
+                      val action = (currentInputEditorInfo?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
+                      if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO) {
+                          ic.performEditorAction(action)
+                      } else {
+                          ic.commitText("\n", 1)
+                      }
+                  }
+                  bottom.addView(enterBtn, LinearLayout.LayoutParams(0, dp(kh - 2), 1.45f).apply { setMargins(dp(2), 0, dp(2), 0) })
+
+                  rootContainer.addView(bottom)
+              }
+
+              private fun updateSuggestionBar() {
+                  if (!::suggestionRow.isInitialized) return
+                  val theme = activeTheme()
+                  suggestionRow.removeAllViews()
+
+                  val words = when {
+                      mode == Mode.PHONETIC -> PhoneticEngine.suggestBangla(composing.toString())
+                      mode == Mode.ENGLISH -> {
+                          val before = currentInputConnection?.getTextBeforeCursor(20, 0)?.toString() ?: ""
+                          val lastWord = Regex("[A-Za-z]+$").find(before)?.value ?: ""
+                          PhoneticEngine.suggestEnglish(lastWord)
+                      }
+                      else -> listOf("কি", "আচ্ছা", "তোমার")
+                  }
+
+                  if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+                      composingChip.text = composing.toString()
+                      composingChip.visibility = View.VISIBLE
+                  } else {
+                      composingChip.visibility = View.GONE
+                  }
+
+                  words.forEachIndexed { idx, word ->
+                      if (idx > 0) {
+                          val sep = View(this).apply { setBackgroundColor(Color.parseColor(theme.border)) }
+                          suggestionRow.addView(sep, LinearLayout.LayoutParams(dp(1), dp(20)))
+                      }
+                      val tv = TextView(this).apply {
+                          text = word
+                          gravity = Gravity.CENTER
+                          maxLines = 1
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                          setTextColor(Color.parseColor(theme.keyText))
+                          setOnClickListener {
+                              vibrate()
+                              pickSuggestion(word)
+                          }
+                      }
+                      suggestionRow.addView(tv, LinearLayout.LayoutParams(0, dp(38), 1f))
+                  }
+              }
+
+              private fun pickSuggestion(word: String) {
+                  val ic = currentInputConnection ?: return
+                  val suffix = if (KeyboardPrefs.isAutoSpace(this)) " " else ""
+                  if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+                      ic.commitText(word + suffix, 1)
+                      composing.clear()
+                  } else if (mode == Mode.ENGLISH) {
+                      val before = ic.getTextBeforeCursor(20, 0)?.toString() ?: ""
+                      val lastWord = Regex("[A-Za-z]+$").find(before)?.value ?: ""
+                      if (lastWord.isNotEmpty()) {
+                          ic.deleteSurroundingText(lastWord.length, 0)
+                      }
+                      ic.commitText(word + suffix, 1)
+                  } else {
+                      ic.commitText(word + suffix, 1)
+                  }
+                  updateSuggestionBar()
+              }
+
+              private fun buildClipboardDrawer(theme: ThemePalette) {
+                  val wrap = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(6), dp(6), dp(6), dp(6))
+                  }
+                  val header = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                  }
+                  val title = TextView(this).apply {
+                      text = "ক্লিপবোর্ড ও কুইক স্ন্যাপ"
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                      setTextColor(Color.parseColor(theme.keyText))
+                  }
+                  header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                  header.addView(makeSimpleKey("বন্ধ", theme.fnKeyBg, theme.fnKeyText, theme.border, 32, 12f) {
+                      showClipboard = false
+                      rebuildKeyboard()
+                  }, LinearLayout.LayoutParams(dp(58), dp(32)))
+                  wrap.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+
+                  val items = mutableListOf<String>()
+                  val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                  val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
+                  if (!clipText.isNullOrEmpty()) {
+                      items.add(clipText)
+                  }
+                  items.addAll(KeyboardLayouts.defaultSnippets)
+
+                  val scroll = ScrollView(this)
+                  val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  items.forEach { snippet ->
+                      val tv = TextView(this).apply {
+                          text = snippet
+                          maxLines = 2
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                          setTextColor(Color.parseColor(theme.keyText))
+                          background = roundedRect(theme.keyBg, theme.border, 6f)
+                          setPadding(dp(12), dp(10), dp(12), dp(10))
+                          setOnClickListener {
+                              vibrate()
+                              commitComposing()
+                              currentInputConnection?.commitText(snippet, 1)
+                              showClipboard = false
+                              rebuildKeyboard()
+                          }
+                      }
+                      list.addView(tv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(5) })
+                  }
+                  scroll.addView(list)
+                  wrap.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)))
+                  rootContainer.addView(wrap)
+              }
+
+              private fun buildEmojiDrawer(theme: ThemePalette) {
+                  val wrap = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(4), dp(6), dp(4), dp(6))
+                  }
+                  val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  KeyboardLayouts.emojiTabs.forEachIndexed { idx, (label, _) ->
+                      val active = idx == emojiTabIndex
+                      val btn = makeSimpleKey(label, if (active) theme.accent else theme.fnKeyBg, if (active) "#FFFFFF" else theme.fnKeyText, theme.border, 34, 12f) {
+                          emojiTabIndex = idx
+                          rebuildKeyboard()
+                      }
+                      tabRow.addView(btn, LinearLayout.LayoutParams(0, dp(34), 1f).apply { setMargins(dp(2), 0, dp(2), dp(6)) })
+                  }
+                  val closeBtn = makeSimpleKey("কিবোর্ড", theme.fnKeyBg, theme.fnKeyText, theme.border, 34, 12f) {
+                      showEmoji = false
+                      rebuildKeyboard()
+                  }
+                  tabRow.addView(closeBtn, LinearLayout.LayoutParams(dp(64), dp(34)).apply { setMargins(dp(2), 0, dp(2), dp(6)) })
+                  wrap.addView(tabRow)
+
+                  val scroll = ScrollView(this)
+                  val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  val activeEmojis = KeyboardLayouts.emojiTabs[emojiTabIndex].second
+                  activeEmojis.chunked(6).forEach { chunk ->
+                      val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                      chunk.forEach { em ->
+                          val b = makeSimpleKey(em, theme.surface, theme.keyText, theme.surface, 44, 24f) {
+                              vibrate()
+                              commitComposing()
+                              currentInputConnection?.commitText(em, 1)
+                          }
+                          r.addView(b, LinearLayout.LayoutParams(0, dp(44), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
+                      }
+                      grid.addView(r)
+                  }
+                  scroll.addView(grid)
+                  wrap.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(192)))
+                  rootContainer.addView(wrap)
+              }
+
+              private fun typeText(raw: String) {
+                  vibrate()
+                  val ic = currentInputConnection ?: return
+                  if (symbolPage == 0 && mode == Mode.PHONETIC && raw.length == 1 && (raw[0].isLetterOrDigit() || raw[0] == '+' || raw[0] == '^')) {
+                      composing.append(raw)
+                      ic.setComposingText(PhoneticEngine.transliterate(composing.toString()), 1)
+                      updateSuggestionBar()
+                  } else if (symbolPage == 0 && mode == Mode.JATIYA && KeyboardLayouts.karToVowel.containsKey(raw)) {
+                      val prev = ic.getTextBeforeCursor(1, 0)?.toString() ?: ""
+                      if (prev == "্") {
+                          ic.deleteSurroundingText(1, 0)
+                          ic.commitText(KeyboardLayouts.karToVowel[raw]!!, 1)
+                      } else {
+                          ic.commitText(raw, 1)
+                      }
+                  } else {
+                      commitComposing()
+                      ic.commitText(raw, 1)
+                      if (mode == Mode.ENGLISH) updateSuggestionBar()
+                  }
+                  if (shiftState == ShiftState.ONCE) {
+                      shiftState = ShiftState.OFF
+                      rebuildKeyboard()
+                  }
+              }
+
+              private fun handleBackspace() {
+                  vibrate()
+                  val ic = currentInputConnection ?: return
+                  if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+                      composing.deleteCharAt(composing.length - 1)
+                      if (composing.isEmpty()) {
+                          ic.commitText("", 1)
+                      } else {
+                          ic.setComposingText(PhoneticEngine.transliterate(composing.toString()), 1)
+                      }
+                      updateSuggestionBar()
+                  } else {
+                      ic.deleteSurroundingText(1, 0)
+                      if (mode == Mode.ENGLISH) updateSuggestionBar()
+                  }
+              }
+
+              private fun commitComposing() {
+                  if (composing.isNotEmpty()) {
+                      currentInputConnection?.commitText(PhoneticEngine.transliterate(composing.toString()), 1)
+                      composing.clear()
+                      updateSuggestionBar()
+                  }
+              }
+
+              private fun makeKeyView(
+                  def: KeyDef,
+                  bgHex: String,
+                  textHex: String,
+                  hintHex: String,
+                  borderHex: String,
+                  heightDp: Int,
+                  textSp: Float,
+                  isShifted: Boolean,
+                  theme: ThemePalette
+              ): View {
+                  val label = if (isShifted) def.shift else def.normal
+                  val frame = FrameLayout(this).apply {
+                      background = roundedRect(bgHex, borderHex, 5f)
+                      isClickable = true
+                      isFocusable = true
+                  }
+                  val main = TextView(this).apply {
+                      text = label
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
+                      setTextColor(Color.parseColor(textHex))
+                      if (def.hint.isNotEmpty() && !isShifted) setPadding(0, dp(6), 0, 0)
+                  }
+                  frame.addView(main, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(heightDp)))
+
+                  if (def.hint.isNotEmpty() && !isShifted) {
+                      val sub = TextView(this).apply {
+                          text = def.hint
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                          setTextColor(Color.parseColor(hintHex))
+                          setPadding(0, dp(3), dp(4), 0)
+                      }
+                      frame.addView(sub, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+                  }
+
+                  frame.setOnClickListener {
+                      showKeyPreview(frame, label, theme)
+                      typeText(label)
+                  }
+                  if (def.alts.isNotEmpty()) {
+                      frame.setOnLongClickListener {
+                          showAltPicker(frame, def.alts, theme)
+                          true
+                      }
+                  }
+                  return frame
+              }
+
+              private fun makeSimpleKey(
+                  label: String,
+                  bgHex: String,
+                  textHex: String,
+                  borderHex: String,
+                  heightDp: Int,
+                  textSp: Float,
+                  onClick: () -> Unit
+              ): TextView {
+                  return TextView(this).apply {
+                      text = label
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
+                      setTextColor(Color.parseColor(textHex))
+                      background = roundedRect(bgHex, borderHex, 5f)
+                      minHeight = dp(heightDp)
+                      setOnClickListener { onClick() }
+                  }
+              }
+
+              private fun makeBackspaceKey(theme: ThemePalette, heightDp: Int): TextView {
+                  return TextView(this).apply {
+                      text = "⌫"
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+                      setTextColor(Color.parseColor(theme.fnKeyText))
+                      background = roundedRect(theme.fnKeyBg, theme.border, 5f)
+                      minHeight = dp(heightDp)
+                      setOnTouchListener { _, event ->
+                          when (event.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  handleBackspace()
+                                  startBackspaceRepeat()
+                                  true
+                              }
+                              MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                  stopBackspaceRepeat()
+                                  true
+                              }
+                              else -> false
+                          }
+                      }
+                  }
+              }
+
+              private fun makeSpacebarView(label: String, theme: ThemePalette, heightDp: Int): TextView {
+                  var downX = 0f
+                  var movedCursor = false
+                  return TextView(this).apply {
+                      text = label
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                      setTextColor(Color.parseColor(theme.keyText))
+                      minHeight = dp(heightDp)
+                      setOnTouchListener { _, event ->
+                          when (event.action) {
+                              MotionEvent.ACTION_DOWN -> {
+                                  downX = event.rawX
+                                  movedCursor = false
+                                  true
+                              }
+                              MotionEvent.ACTION_MOVE -> {
+                                  val delta = event.rawX - downX
+                                  val step = dp(20).toFloat()
+                                  if (kotlin.math.abs(delta) >= step) {
+                                      val keyCode = if (delta > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                                      currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                                      currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                                      downX = event.rawX
+                                      movedCursor = true
+                                  }
+                                  true
+                              }
+                              MotionEvent.ACTION_UP -> {
+                                  if (!movedCursor) {
+                                      vibrate()
+                                      if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+                                          val top = PhoneticEngine.suggestBangla(composing.toString()).firstOrNull()
+                                              ?: PhoneticEngine.transliterate(composing.toString())
+                                          currentInputConnection?.commitText("$top ", 1)
+                                          composing.clear()
+                                          updateSuggestionBar()
+                                      } else {
+                                          currentInputConnection?.commitText(" ", 1)
+                                      }
+                                  }
+                                  true
+                              }
+                              else -> false
+                          }
+                      }
+                  }
+              }
+
+              private fun makeFlatIconButton(label: String, heightDp: Int, textSp: Float, colorHex: String, onClick: () -> Unit): TextView {
+                  return TextView(this).apply {
+                      text = label
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
+                      setTextColor(Color.parseColor(colorHex))
+                      minHeight = dp(heightDp)
+                      setOnClickListener { onClick() }
+                  }
+              }
+
+              private fun showKeyPreview(anchor: View, label: String, theme: ThemePalette) {
+                  if (!KeyboardPrefs.isPopupEnabled(this)) return
+                  previewPopup?.dismiss()
+                  val tv = TextView(this).apply {
+                      text = label
+                      gravity = Gravity.CENTER
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                      setTextColor(Color.parseColor(theme.popupText))
+                      background = roundedRect(theme.popupBg, theme.border, 8f)
+                  }
+                  val w = dp(44)
+                  val h = dp(48)
+                  previewPopup = PopupWindow(tv, w, h, false).apply {
+                      isTouchable = false
+                      elevation = dp(6).toFloat()
+                      showAsDropDown(anchor, (anchor.width - w) / 2, -(anchor.height + h + dp(4)))
+                  }
+                  handler.postDelayed({ previewPopup?.dismiss() }, 180)
+              }
+
+              private fun showAltPicker(anchor: View, alts: List<String>, theme: ThemePalette) {
+                  dismissPopups()
+                  val row = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      background = roundedRect(theme.popupBg, theme.border, 8f)
+                      setPadding(dp(4), dp(4), dp(4), dp(4))
+                  }
+                  alts.forEach { alt ->
+                      val tv = TextView(this).apply {
+                          text = alt
+                          gravity = Gravity.CENTER
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                          setTextColor(Color.parseColor(theme.popupText))
+                          setPadding(dp(10), dp(6), dp(10), dp(6))
+                          setOnClickListener {
+                              altPopup?.dismiss()
+                              typeText(alt)
+                          }
+                      }
+                      row.addView(tv)
+                  }
+                  row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+                  altPopup = PopupWindow(row, row.measuredWidth, row.measuredHeight, true).apply {
+                      elevation = dp(8).toFloat()
+                      isOutsideTouchable = true
+                      showAsDropDown(anchor, (anchor.width - row.measuredWidth) / 2, -(anchor.height + row.measuredHeight + dp(4)))
+                  }
+              }
+
+              private fun dismissPopups() {
+                  previewPopup?.dismiss()
+                  altPopup?.dismiss()
+              }
+
+              private fun startBackspaceRepeat() {
+                  stopBackspaceRepeat()
+                  val r = object : Runnable {
+                      override fun run() {
+                          handleBackspace()
+                          handler.postDelayed(this, 65)
+                      }
+                  }
+                  backspaceRepeater = r
+                  handler.postDelayed(r, 380)
+              }
+
+              private fun stopBackspaceRepeat() {
+                  backspaceRepeater?.let { handler.removeCallbacks(it) }
+                  backspaceRepeater = null
+              }
+
+              private fun roundedRect(colorHex: String, borderHex: String, radiusDp: Float): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(Color.parseColor(colorHex))
+                      setStroke(dp(1), Color.parseColor(borderHex))
+                      cornerRadius = dp(radiusDp)
+                  }
+              }
+
+              private fun vibrate() {
+                  if (!KeyboardPrefs.isHapticsEnabled(this)) return
+                  val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+                  } else {
+                      @Suppress("DEPRECATION")
+                      getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                  }
+                  vibrator ?: return
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+                  } else {
+                      @Suppress("DEPRECATION")
+                      vibrator.vibrate(14)
+                  }
+              }
+
+              private fun dp(v: Int): Int =
+                  TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+              private fun dp(v: Float): Float =
+                  TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
+          }
+          BORNOMALA_EOF
+          cat <<'BORNOMALA_EOF' > "$BUILD_DIR/app/src/main/java/com/bornomala/keyboard/SettingsActivity.kt"
+          package com.bornomala.keyboard
+
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.util.TypedValue
+          import android.view.Gravity
+          import android.view.inputmethod.InputMethodManager
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.Switch
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+
+          class SettingsActivity : AppCompatActivity() {
+
+              private lateinit var themeRow: LinearLayout
+              private lateinit var modeRow: LinearLayout
+              private lateinit var heightRow: LinearLayout
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val scroll = ScrollView(this).apply {
+                      setBackgroundColor(Color.parseColor("#F4F6F8"))
+                  }
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(20), dp(28), dp(20), dp(36))
+                  }
+
+                  val title = TextView(this).apply {
+                      text = "বর্ণমালা কিবোর্ড"
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                      setTextColor(Color.parseColor("#0F172A"))
+                  }
+                  root.addView(title)
+
+                  val subtitle = TextView(this).apply {
+                      text = "জাতীয়, ফনেটিক, প্রভাত ও English — থিম, ইমোজি ও ক্লিপবোর্ড সহ"
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                      setTextColor(Color.parseColor("#475569"))
+                      setPadding(0, dp(4), 0, dp(20))
+                  }
+                  root.addView(subtitle)
+
+                  val enableBtn = Button(this).apply {
+                      text = "১. কিবোর্ড চালু করুন (Enable Keyboard)"
+                      isAllCaps = false
+                      setTextColor(Color.WHITE)
+                      background = cardBg("#066F61", "#066F61", 10f)
+                      setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+                  }
+                  root.addView(enableBtn, matchParams(bottom = 10))
+
+                  val pickBtn = Button(this).apply {
+                      text = "২. ডিফল্ট কিবোর্ড হিসেবে বেছে নিন"
+                      isAllCaps = false
+                      setTextColor(Color.parseColor("#0F172A"))
+                      background = cardBg("#FFFFFF", "#CBD5E1", 10f)
+                      setOnClickListener {
+                          val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                          imm.showInputMethodPicker()
+                      }
+                  }
+                  root.addView(pickBtn, matchParams(bottom = 18))
+
+                  val testLabel = sectionLabel("টাইপ করে পরীক্ষা করুন")
+                  root.addView(testLabel)
+                  val testBox = EditText(this).apply {
+                      hint = "এখানে ট্যাপ করে বাংলা বা English লিখুন..."
+                      setPadding(dp(14), dp(12), dp(14), dp(12))
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                      setTextColor(Color.parseColor("#0F172A"))
+                      background = cardBg("#FFFFFF", "#CBD5E1", 10f)
+                      minLines = 2
+                  }
+                  root.addView(testBox, matchParams(bottom = 22))
+
+                  root.addView(sectionLabel("কিবোর্ড থিম"))
+                  themeRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  root.addView(themeRow, matchParams(bottom = 20))
+                  renderThemeOptions()
+
+                  root.addView(sectionLabel("ডিফল্ট লেআউট"))
+                  modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  root.addView(modeRow, matchParams(bottom = 20))
+                  renderModeOptions()
+
+                  root.addView(sectionLabel("কিবোর্ডের উচ্চতা"))
+                  heightRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  root.addView(heightRow, matchParams(bottom = 20))
+                  renderHeightOptions()
+
+                  root.addView(sectionLabel("সেটিংস"))
+                  root.addView(makeSwitch("নম্বর সারি দেখান (১-০ / 1-0)", KeyboardPrefs.showNumberRow(this)) {
+                      KeyboardPrefs.setShowNumberRow(this, it)
+                  })
+                  root.addView(makeSwitch("ভাইব্রেশন ফিডব্যাক", KeyboardPrefs.isHapticsEnabled(this)) {
+                      KeyboardPrefs.setHapticsEnabled(this, it)
+                  })
+                  root.addView(makeSwitch("কি পপআপ প্রিভিউ", KeyboardPrefs.isPopupEnabled(this)) {
+                      KeyboardPrefs.setPopupEnabled(this, it)
+                  })
+                  root.addView(makeSwitch("সাজেশনে অটো-স্পেস", KeyboardPrefs.isAutoSpace(this)) {
+                      KeyboardPrefs.setAutoSpace(this, it)
+                  })
+
+                  scroll.addView(root)
+                  setContentView(scroll)
+              }
+
+              private fun renderThemeOptions() {
+                  themeRow.removeAllViews()
+                  val current = KeyboardPrefs.getThemeId(this)
+                  KeyboardLayouts.themes.forEach { t ->
+                      val selected = t.id == current
+                      val item = LinearLayout(this).apply {
+                          orientation = LinearLayout.HORIZONTAL
+                          gravity = Gravity.CENTER_VERTICAL
+                          setPadding(dp(12), dp(10), dp(12), dp(10))
+                          background = cardBg(if (selected) "#ECFDF5" else "#FFFFFF", if (selected) "#066F61" else "#E2E8F0", 10f)
+                          setOnClickListener {
+                              KeyboardPrefs.setThemeId(this@SettingsActivity, t.id)
+                              renderThemeOptions()
+                          }
+                      }
+                      val swatch = TextView(this).apply {
+                          background = cardBg(t.keyBg, t.border, 6f)
+                      }
+                      item.addView(swatch, LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginEnd = dp(12) })
+                      val label = TextView(this).apply {
+                          text = t.nameBn + if (selected) "  ✓" else ""
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                          setTextColor(Color.parseColor("#0F172A"))
+                      }
+                      item.addView(label)
+                      themeRow.addView(item, matchParams(bottom = 8))
+                  }
+              }
+
+              private fun renderModeOptions() {
+                  modeRow.removeAllViews()
+                  val current = KeyboardPrefs.getDefaultMode(this)
+                  val options = listOf("JATIYA" to "জাতীয়", "PHONETIC" to "ফনেটিক", "PROBHAT" to "প্রভাত", "ENGLISH" to "EN")
+                  options.forEach { (id, label) ->
+                      val selected = id == current
+                      val btn = TextView(this).apply {
+                          text = label
+                          gravity = Gravity.CENTER
+                          setPadding(dp(6), dp(10), dp(6), dp(10))
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                          setTextColor(if (selected) Color.WHITE else Color.parseColor("#334155"))
+                          background = cardBg(if (selected) "#066F61" else "#FFFFFF", if (selected) "#066F61" else "#CBD5E1", 8f)
+                          setOnClickListener {
+                              KeyboardPrefs.setDefaultMode(this@SettingsActivity, id)
+                              renderModeOptions()
+                          }
+                      }
+                      modeRow.addView(btn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                  }
+              }
+
+              private fun renderHeightOptions() {
+                  heightRow.removeAllViews()
+                  val current = KeyboardPrefs.getKeyHeight(this)
+                  val options = listOf("compact" to "ছোট", "normal" to "মাঝারি", "tall" to "বড়")
+                  options.forEach { (id, label) ->
+                      val selected = id == current
+                      val btn = TextView(this).apply {
+                          text = label
+                          gravity = Gravity.CENTER
+                          setPadding(dp(6), dp(10), dp(6), dp(10))
+                          setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                          setTextColor(if (selected) Color.WHITE else Color.parseColor("#334155"))
+                          background = cardBg(if (selected) "#066F61" else "#FFFFFF", if (selected) "#066F61" else "#CBD5E1", 8f)
+                          setOnClickListener {
+                              KeyboardPrefs.setKeyHeight(this@SettingsActivity, id)
+                              renderHeightOptions()
+                          }
+                      }
+                      heightRow.addView(btn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(2), 0, dp(2), 0) })
+                  }
+              }
+
+              private fun makeSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit): Switch {
+                  return Switch(this).apply {
+                      text = label
+                      isChecked = checked
+                      setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                      setTextColor(Color.parseColor("#0F172A"))
+                      setPadding(dp(4), dp(10), dp(4), dp(10))
+                      setOnCheckedChangeListener { _, isChecked -> onChange(isChecked) }
+                  }
+              }
+
+              private fun sectionLabel(label: String): TextView = TextView(this).apply {
+                  text = label
+                  setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                  setTextColor(Color.parseColor("#475569"))
+                  setPadding(0, dp(4), 0, dp(8))
+              }
+
+              private fun cardBg(fillHex: String, strokeHex: String, radiusDp: Float): GradientDrawable =
+                  GradientDrawable().apply {
+                      setColor(Color.parseColor(fillHex))
+                      setStroke(dp(1), Color.parseColor(strokeHex))
+                      cornerRadius = dp(radiusDp)
+                  }
+
+              private fun matchParams(bottom: Int = 0): LinearLayout.LayoutParams =
+                  LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                      bottomMargin = dp(bottom)
+                  }
+
+              private fun dp(v: Int): Int =
+                  TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+              private fun dp(v: Float): Float =
+                  TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
+          }
+          BORNOMALA_EOF
+          fi
+          echo "BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        working-directory: ${{ env.BUILD_DIR }}
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bangla-Keyboard-APK
+          path: ${{ env.BUILD_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
