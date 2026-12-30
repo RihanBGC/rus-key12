@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#066F61"/>
-  <rect x="108" y="108" width="296" height="296" rx="64" fill="#ffffff"/>
-  <rect x="128" y="128" width="256" height="256" rx="48" fill="#f8fafc" stroke="#e2e8f0" stroke-width="6"/>
-  <text x="242" y="302" text-anchor="middle" font-family="'Hind Siliguri', 'Noto Sans Bengali', sans-serif" font-size="184" font-weight="700" fill="#1e293b">ক</text>
-  <text x="332" y="338" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="58" font-weight="700" fill="#066F61">A</text>
+  <rect width="512" height="512" rx="112" fill="#0b1117"/>
+  <path d="M256 76L116 132v116c0 92 60 169 140 196 80-27 140-104 140-196V132L256 76z" fill="#111a24" stroke="#10b981" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M188 220l44 36-44 36" fill="none" stroke="#10b981" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="256" y1="292" x2="324" y2="292" stroke="#e6edf3" stroke-width="24" stroke-linecap="round"/>
 </svg>

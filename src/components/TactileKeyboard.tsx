@@ -4,8 +4,10 @@ import {
   ClipboardList,
   CornerDownLeft,
   Delete,
+  Mic,
   MoreHorizontal,
   Smile,
+  Square,
   X,
 } from 'lucide-react';
 import {
@@ -45,6 +47,7 @@ interface TactileKeyboardProps {
   shiftState: 'off' | 'once' | 'caps';
   onShiftToggle: () => void;
   onEditAction?: (action: 'cut' | 'copy' | 'paste') => void;
+  onVoiceText?: (text: string) => void;
 }
 
 type DrawerMode = 'none' | 'emoji' | 'clipboard' | 'more-bn';
@@ -65,6 +68,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   shiftState,
   onShiftToggle,
   onEditAction,
+  onVoiceText,
 }) => {
   const theme = KEYBOARD_THEMES[settings.theme] || KEYBOARD_THEMES.classic;
   const [symbolPage, setSymbolPage] = useState<SymbolPage>('none');
@@ -83,6 +87,12 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   const spaceSwipedRef = useRef(false);
   const lastBanglaModeRef = useRef<KeyboardMode>(mode === 'en' ? 'bn-jatiya' : mode);
   const [spaceDragX, setSpaceDragX] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceLangOverride, setVoiceLangOverride] = useState<'bn-BD' | 'en-US' | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const micHoldTimerRef = useRef<number | null>(null);
+  const micLongPressedRef = useRef(false);
 
   const isBangla = mode !== 'en';
 
@@ -115,8 +125,142 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
       if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
       if (repeatTimerRef.current) window.clearInterval(repeatTimerRef.current);
       if (altHoldTimerRef.current) window.clearTimeout(altHoldTimerRef.current);
+      if (micHoldTimerRef.current) window.clearTimeout(micHoldTimerRef.current);
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // Ignore teardown errors
+      }
     };
   }, []);
+
+  const activeVoiceLang: 'bn-BD' | 'en-US' = voiceLangOverride ?? (mode === 'en' ? 'en-US' : 'bn-BD');
+
+  const stopVoiceTyping = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore already stopped
+    }
+    recognitionRef.current = null;
+    setIsListening(false);
+    setVoiceStatus(null);
+  };
+
+  const startVoiceTyping = (lang: 'bn-BD' | 'en-US') => {
+    type SpeechRecognitionLike = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      continuous: boolean;
+      onstart: (() => void) | null;
+      onresult: ((ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+      onerror: ((ev: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+      abort: () => void;
+    };
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceStatus('ব্রাউজার ভয়েস সাপোর্ট করে না');
+      window.setTimeout(() => setVoiceStatus(null), 2200);
+      return;
+    }
+
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      // Ignore previous session abort error
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+
+    rec.onstart = () => {
+      setIsListening(true);
+      setVoiceStatus(lang === 'bn-BD' ? 'শুনছি (বাংলা)...' : 'Listening (EN)...');
+    };
+
+    rec.onresult = (ev) => {
+      let interim = '';
+      let finalStr = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        const txt = res[0]?.transcript || '';
+        if (res.isFinal) finalStr += txt;
+        else interim += txt;
+      }
+      if (interim) {
+        setVoiceStatus(interim.trim().slice(0, 26));
+      }
+      if (finalStr.trim()) {
+        const spoken = `${finalStr.trim()}${settings.autoSpaceOnSuggestion ? ' ' : ''}`;
+        if (onVoiceText) onVoiceText(spoken);
+        else onChar(spoken);
+        setVoiceStatus(null);
+      }
+    };
+
+    rec.onerror = (ev) => {
+      const code = ev?.error || '';
+      const msg =
+        code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'মাইক্রোফোন অনুমতি দিন'
+          : code === 'no-speech'
+          ? 'কথা শোনা যায়নি'
+          : 'ভয়েস সমস্যা হয়েছে';
+      setIsListening(false);
+      recognitionRef.current = null;
+      setVoiceStatus(msg);
+      window.setTimeout(() => setVoiceStatus(null), 2200);
+    };
+
+    rec.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      setVoiceStatus((prev) => (prev && (prev.startsWith('শুনছি') || prev.startsWith('Listening')) ? null : prev));
+    };
+
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+    } catch {
+      setIsListening(false);
+      recognitionRef.current = null;
+      setVoiceStatus('ভয়েস চালু করা যায়নি');
+      window.setTimeout(() => setVoiceStatus(null), 2200);
+    }
+  };
+
+  const toggleVoiceTyping = () => {
+    playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
+    if (isListening) {
+      stopVoiceTyping();
+    } else {
+      startVoiceTyping(activeVoiceLang);
+    }
+  };
+
+  const toggleVoiceLanguage = () => {
+    const next: 'bn-BD' | 'en-US' = activeVoiceLang === 'bn-BD' ? 'en-US' : 'bn-BD';
+    setVoiceLangOverride(next);
+    playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
+    if (isListening) {
+      stopVoiceTyping();
+      window.setTimeout(() => startVoiceTyping(next), 120);
+    } else {
+      setVoiceStatus(next === 'bn-BD' ? 'ভয়েস: বাংলা' : 'Voice: English');
+      window.setTimeout(() => setVoiceStatus(null), 1600);
+    }
+  };
 
   const showKeyPopup = (label: string, keyId: string) => {
     if (!settings.showKeyPopup) return;
@@ -367,49 +511,98 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
         </button>
 
         <div className="flex-1 flex items-center justify-around min-w-0 px-1">
-          {composingBuffer && mode === 'bn-phonetic' && (
-            <span className="px-2 py-0.5 text-[11px] font-latin rounded bg-white/10 text-teal-300 shrink-0 mr-1">
-              {composingBuffer}
-            </span>
-          )}
-          {topSuggestions.map((word, idx) => (
-            <React.Fragment key={`${word}-${idx}`}>
-              {idx > 0 && (
-                <span
-                  aria-hidden="true"
-                  className={`h-5 w-px shrink-0 ${theme.isDark ? 'bg-white/15' : 'bg-slate-300'}`}
-                />
+          {voiceStatus ? (
+            <button
+              type="button"
+              onClick={toggleVoiceLanguage}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs sm:text-sm font-medium text-teal-600 dark:text-teal-300 truncate max-w-full cursor-pointer"
+              title="ভাষা বদলাতে ট্যাপ করুন (বাংলা ↔ English)"
+            >
+              <span className={`inline-block w-2 h-2 rounded-full shrink-0 ${isListening ? 'bg-rose-500 animate-pulse' : 'bg-teal-500'}`} />
+              <span className="truncate">{voiceStatus}</span>
+            </button>
+          ) : (
+            <>
+              {composingBuffer && mode === 'bn-phonetic' && (
+                <span className="px-2 py-0.5 text-[11px] font-latin rounded bg-white/10 text-teal-300 shrink-0 mr-1">
+                  {composingBuffer}
+                </span>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
-                  onPickSuggestion(word);
-                }}
-                className={`relative flex-1 min-w-0 px-2 py-1.5 rounded-md text-[17px] sm:text-[18px] truncate whitespace-nowrap text-center transition-colors cursor-pointer ${
-                  idx === 1 ? 'font-medium' : 'font-normal'
-                } ${theme.suggestionChip}`}
-              >
-                {word}
-                {idx === 1 && !composingBuffer && (
-                  <span
-                    aria-hidden="true"
-                    className="block mx-auto -mt-1 text-[10px] leading-none opacity-65 tracking-widest"
+              {topSuggestions.map((word, idx) => (
+                <React.Fragment key={`${word}-${idx}`}>
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-5 w-px shrink-0 ${theme.isDark ? 'bg-white/15' : 'bg-slate-300'}`}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playKeyFeedback('char', settings.soundEnabled, settings.hapticsEnabled);
+                      onPickSuggestion(word);
+                    }}
+                    className={`relative flex-1 min-w-0 px-2 py-1.5 rounded-md text-[17px] sm:text-[18px] truncate whitespace-nowrap text-center transition-colors cursor-pointer ${
+                      idx === 1 ? 'font-medium' : 'font-normal'
+                    } ${theme.suggestionChip}`}
                   >
-                    ...
-                  </span>
-                )}
-              </button>
-            </React.Fragment>
-          ))}
+                    {word}
+                    {idx === 1 && !composingBuffer && (
+                      <span
+                        aria-hidden="true"
+                        className="block mx-auto -mt-1 text-[10px] leading-none opacity-65 tracking-widest"
+                      >
+                        ...
+                      </span>
+                    )}
+                  </button>
+                </React.Fragment>
+              ))}
+            </>
+          )}
         </div>
+
+        <button
+          type="button"
+          onPointerDown={() => {
+            micLongPressedRef.current = false;
+            if (micHoldTimerRef.current) window.clearTimeout(micHoldTimerRef.current);
+            micHoldTimerRef.current = window.setTimeout(() => {
+              micLongPressedRef.current = true;
+              toggleVoiceLanguage();
+            }, 380);
+          }}
+          onPointerUp={() => {
+            if (micHoldTimerRef.current) {
+              window.clearTimeout(micHoldTimerRef.current);
+              micHoldTimerRef.current = null;
+            }
+            if (!micLongPressedRef.current) toggleVoiceTyping();
+          }}
+          onPointerLeave={() => {
+            if (micHoldTimerRef.current) {
+              window.clearTimeout(micHoldTimerRef.current);
+              micHoldTimerRef.current = null;
+            }
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label="ভয়েস টাইপিং (বাংলা / English)"
+          title={`ট্যাপ: ভয়েস টাইপিং (${activeVoiceLang === 'bn-BD' ? 'বাংলা' : 'English'}) · ধরে রাখুন: ভাষা পরিবর্তন`}
+          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+            isListening
+              ? 'bg-teal-600 text-white'
+              : `${theme.fnKeyText} hover:bg-white/10`
+          }`}
+        >
+          {isListening ? <Square className="w-[16px] h-[16px] fill-current" /> : <Mic className="w-[19px] h-[19px]" />}
+        </button>
 
         <button
           type="button"
           onClick={() => setDrawer((d) => (d === 'more-bn' ? 'none' : 'more-bn'))}
           aria-label="আরও স্বরবর্ণ ও যুক্তাক্ষর"
           title="আরও স্বরবর্ণ, কার-চিহ্ন ও যুক্তাক্ষর"
-          className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
             drawer === 'more-bn'
               ? 'bg-teal-600 text-white'
               : `${theme.fnKeyText} hover:bg-white/10`

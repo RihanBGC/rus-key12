@@ -166,6 +166,14 @@ dependencies {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -881,18 +889,25 @@ object KeyboardPrefs {
 
   const bornoMalaImeKt = `package ${pkg}
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -905,6 +920,8 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 
 class BornoMalaIME : InputMethodService() {
 
@@ -960,6 +977,12 @@ class BornoMalaIME : InputMethodService() {
     private val suggestionSeps = mutableListOf<View>()
     private var lastSuggestionWords: List<String> = emptyList()
 
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var isVoiceListening = false
+    private var voiceLangOverride: String? = null
+    private var voiceStatusText = ""
+    private var micButtonRef: TextView? = null
+
     private lateinit var rootContainer: LinearLayout
     private lateinit var suggestionRow: LinearLayout
     private lateinit var composingChip: TextView
@@ -1005,9 +1028,17 @@ class BornoMalaIME : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        stopVoiceListening()
         commitComposing()
         dismissPopups()
         stopBackspaceRepeat()
+    }
+
+    override fun onDestroy() {
+        stopVoiceListening()
+        speechRecognizer?.destroy()
+        speechRecognizer = null
+        super.onDestroy()
     }
 
     private fun initVibrator() {
@@ -1074,6 +1105,7 @@ class BornoMalaIME : InputMethodService() {
         lastBuiltSignature = currentSignature()
         keyBindings.clear()
         shiftButtonRef = null
+        micButtonRef = null
         suggestionViews.clear()
         suggestionSeps.clear()
         lastSuggestionWords = emptyList()
@@ -1112,6 +1144,25 @@ class BornoMalaIME : InputMethodService() {
         }
         topBar.addView(suggestionRow, LinearLayout.LayoutParams(0, dp(38), 1f))
 
+        val micBtn = TextView(this).apply {
+            text = "🎤"
+            gravity = Gravity.CENTER
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextColor(parsedColor(if (isVoiceListening) "#FFFFFF" else theme.fnKeyText))
+            background = if (isVoiceListening) roundedRect(theme.accent, theme.accent, 8f) else null
+            setOnClickListener {
+                vibrate()
+                toggleVoiceTyping()
+            }
+            setOnLongClickListener {
+                vibrate()
+                toggleVoiceLanguage()
+                true
+            }
+        }
+        micButtonRef = micBtn
+        topBar.addView(micBtn, LinearLayout.LayoutParams(dp(38), dp(36)))
+
         val moreBtn = makeFlatIconButton("⋯", 38, 20f, theme.fnKeyText) {
             vibrate()
             showMore = !showMore
@@ -1119,7 +1170,7 @@ class BornoMalaIME : InputMethodService() {
             showClipboard = false
             rebuildKeyboard()
         }
-        topBar.addView(moreBtn, LinearLayout.LayoutParams(dp(40), dp(38)))
+        topBar.addView(moreBtn, LinearLayout.LayoutParams(dp(38), dp(38)))
         rootContainer.addView(topBar)
 
         updateSuggestionBar()
@@ -1357,7 +1408,10 @@ class BornoMalaIME : InputMethodService() {
             else -> listOf("কি", "আচ্ছা", "তোমার")
         }
 
-        if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
+        if (isVoiceListening && voiceStatusText.isNotEmpty()) {
+            composingChip.text = voiceStatusText
+            composingChip.visibility = View.VISIBLE
+        } else if (mode == Mode.PHONETIC && composing.isNotEmpty()) {
             composingChip.text = composing.toString()
             composingChip.visibility = View.VISIBLE
         } else if (composingChip.visibility != View.GONE) {
@@ -1996,6 +2050,134 @@ class BornoMalaIME : InputMethodService() {
         }
     }
 
+    private fun activeVoiceLang(): String {
+        return voiceLangOverride ?: if (mode == Mode.ENGLISH) "en-US" else "bn-BD"
+    }
+
+    private fun toggleVoiceLanguage() {
+        val next = if (activeVoiceLang() == "bn-BD") "en-US" else "bn-BD"
+        voiceLangOverride = next
+        val label = if (next == "bn-BD") "ভয়েস ভাষা: বাংলা" else "Voice language: English"
+        Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
+        if (isVoiceListening) {
+            stopVoiceListening()
+            startVoiceListening()
+        }
+    }
+
+    private fun updateMicButtonUi() {
+        val theme = activeTheme()
+        micButtonRef?.apply {
+            text = if (isVoiceListening) "⏹" else "🎤"
+            setTextColor(parsedColor(if (isVoiceListening) "#FFFFFF" else theme.fnKeyText))
+            background = if (isVoiceListening) roundedRect(theme.accent, theme.accent, 8f) else null
+        }
+        updateSuggestionBar()
+    }
+
+    private fun toggleVoiceTyping() {
+        if (isVoiceListening) {
+            stopVoiceListening()
+        } else {
+            startVoiceListening()
+        }
+    }
+
+    private fun startVoiceListening() {
+        val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (!hasMic) {
+            Toast.makeText(this, "ভয়েস টাইপিংয়ের জন্য মাইক্রোফোন অনুমতি দিন", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, SettingsActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra("request_mic", true)
+            }
+            runCatching { startActivity(intent) }
+            return
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "ফোনে Voice Recognition সার্ভিস পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
+            return
+        }
+        commitComposing()
+        val lang = activeVoiceLang()
+        val langShort = if (lang == "bn-BD") "বাংলা" else "EN"
+        handler.post {
+            runCatching {
+                speechRecognizer?.destroy()
+                val sr = SpeechRecognizer.createSpeechRecognizer(this)
+                speechRecognizer = sr
+                sr.setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        isVoiceListening = true
+                        voiceStatusText = "শুনছি (\$langShort)..."
+                        updateMicButtonUi()
+                    }
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {
+                        voiceStatusText = "প্রসেস হচ্ছে..."
+                        updateSuggestionBar()
+                    }
+                    override fun onError(error: Int) {
+                        val msg = when (error) {
+                            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোন অনুমতি নেই"
+                            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ইন্টারনেট সংযোগ চেক করুন"
+                            SpeechRecognizer.ERROR_AUDIO -> "অডিও সমস্যা হয়েছে"
+                            SpeechRecognizer.ERROR_NO_MATCH -> "কথা বোঝা যায়নি, আবার বলুন"
+                            else -> null
+                        }
+                        stopVoiceListening()
+                        if (msg != null) Toast.makeText(this@BornoMalaIME, msg, Toast.LENGTH_SHORT).show()
+                    }
+                    override fun onResults(results: Bundle?) {
+                        val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        val spoken = matches?.firstOrNull()?.trim().orEmpty()
+                        stopVoiceListening()
+                        if (spoken.isNotEmpty()) {
+                            val out = if (cachedAutoSpace) "\$spoken " else spoken
+                            currentInputConnection?.commitText(out, 1)
+                        }
+                    }
+                    override fun onPartialResults(partialResults: Bundle?) {
+                        val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                        if (partial.isNotEmpty()) {
+                            voiceStatusText = partial.take(22)
+                            updateSuggestionBar()
+                        }
+                    }
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+                val recIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                isVoiceListening = true
+                voiceStatusText = "শুনছি (\$langShort)..."
+                updateMicButtonUi()
+                sr.startListening(recIntent)
+            }.onFailure {
+                stopVoiceListening()
+                Toast.makeText(this, "ভয়েস টাইপিং চালু করা যায়নি", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun stopVoiceListening() {
+        isVoiceListening = false
+        voiceStatusText = ""
+        runCatching {
+            speechRecognizer?.stopListening()
+            speechRecognizer?.cancel()
+        }
+        if (::rootContainer.isInitialized) {
+            updateMicButtonUi()
+        }
+    }
+
     private fun dp(v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
     private fun dp(v: Float): Float =
@@ -2005,7 +2187,9 @@ class BornoMalaIME : InputMethodService() {
 
   const settingsActivityKt = `package ${pkg}
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -2019,13 +2203,18 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var themeRow: LinearLayout
     private lateinit var modeRow: LinearLayout
     private lateinit var heightRow: LinearLayout
+    private lateinit var micPermBtn: Button
+    private val micReqCode = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -2072,7 +2261,18 @@ class SettingsActivity : AppCompatActivity() {
                 imm.showInputMethodPicker()
             }
         }
-        root.addView(pickBtn, matchParams(bottom = 18))
+        root.addView(pickBtn, matchParams(bottom = 10))
+
+        micPermBtn = Button(this).apply {
+            isAllCaps = false
+            setOnClickListener { requestMicPermissionIfNeeded() }
+        }
+        root.addView(micPermBtn, matchParams(bottom = 18))
+        updateMicButtonState()
+
+        if (intent?.getBooleanExtra("request_mic", false) == true) {
+            requestMicPermissionIfNeeded()
+        }
 
         val testLabel = sectionLabel("টাইপ করে পরীক্ষা করুন")
         root.addView(testLabel)
@@ -2221,6 +2421,43 @@ class SettingsActivity : AppCompatActivity() {
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(bottom)
         }
+
+    override fun onResume() {
+        super.onResume()
+        if (::micPermBtn.isInitialized) updateMicButtonState()
+    }
+
+    private fun hasMicPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun updateMicButtonState() {
+        val granted = hasMicPermission()
+        micPermBtn.text = if (granted) "ভয়েস টাইপিং (মাইক্রোফোন) চালু আছে ✓" else "৩. ভয়েস টাইপিং অনুমতি দিন (বাংলা / English)"
+        micPermBtn.setTextColor(if (granted) Color.parseColor("#065F46") else Color.parseColor("#0F172A"))
+        micPermBtn.background = cardBg(if (granted) "#ECFDF5" else "#FFFFFF", if (granted) "#066F61" else "#CBD5E1", 10f)
+    }
+
+    private fun requestMicPermissionIfNeeded() {
+        if (hasMicPermission()) {
+            updateMicButtonState()
+            Toast.makeText(this, "ভয়েস টাইপিং চালু আছে! কিবোর্ডের 🎤 আইকনে ট্যাপ করুন।", Toast.LENGTH_SHORT).show()
+            return
+        }
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), micReqCode)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == micReqCode) {
+            updateMicButtonState()
+            val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            Toast.makeText(
+                this,
+                if (ok) "ভয়েস টাইপিং প্রস্তুত! এখন কিবোর্ডের 🎤 ট্যাপ করুন।" else "অনুমতি না দিলে ভয়েস টাইপিং কাজ করবে না",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     private fun dp(v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
